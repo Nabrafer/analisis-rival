@@ -1,0 +1,320 @@
+{
+  "temporada": "2026/27",
+  "liga": "Liga Costa Norte",
+  "equipo": "Atlético Miravalle",
+  "jornada": 12,
+  "titulo": "Informe de rival · Atlético Miravalle",
+  "resumen": "Equipo que inicia en corto y acelera por fuera. Conviene vigilar el cambio de sistema tras el descanso.",
+  "plantilla": [
+    [
+      1,
+      "Lago",
+      "POR",
+      "Izquierdo"
+    ],
+    [
+      2,
+      "Soler",
+      "LT",
+      "Derecho"
+    ],
+    [
+      4,
+      "Costa",
+      "CT",
+      "Derecho"
+    ],
+    [
+      5,
+      "Vidal",
+      "CT",
+      "Derecho"
+    ],
+    [
+      3,
+      "Navas",
+      "LT",
+      "Izquierdo"
+    ],
+    [
+      6,
+      "Cano",
+      "MC",
+      "Derecho"
+    ],
+    [
+      8,
+      "Rey",
+      "MC",
+      "Derecho"
+    ],
+    [
+      10,
+      "Ferrer",
+      "MC",
+      "Derecho"
+    ],
+    [
+      7,
+      "Vega",
+      "EXT",
+      "Izquierdo"
+    ],
+    [
+      9,
+      "Mora",
+      "DC",
+      "Derecho"
+    ],
+    [
+      11,
+      "Sanz",
+      "EXT",
+      "Derecho"
+    ],
+    [
+      14,
+      "Rubio",
+      "MC",
+      "Derecho"
+    ],
+    [
+      17,
+      "León",
+      "DC",
+      "Izquierdo"
+    ],
+    [
+      22,
+      "Mena",
+      "LT",
+      "Derecho"
+    ],
+    [
+      25,
+      "Gil",
+      "POR",
+      "Derecho"
+    ]
+  ],
+  "partidos": [
+    {
+      "id": "p1",
+      "fecha": "2026-11-15",
+      "jornada": 10,
+      "rival": "Deportivo Valle Azul",
+      "localia": "Local",
+      "resultado": "2–1",
+      "notas": "Cambió a dos delanteros en la segunda parte.",
+      "campos": [
+        {
+          "id": "c1",
+          "nombre": "Once inicial",
+          "sistema": "4-3-3",
+          "direccion": "derecha",
+          "comentarios": "Salida corta con los laterales abiertos.",
+          "dorsales": [
+            1,
+            2,
+            4,
+            5,
+            3,
+            6,
+            8,
+            10,
+            7,
+            9,
+            11
+          ]
+        },
+        {
+          "id": "c2",
+          "nombre": "Cambio a 4-4-2",
+          "sistema": "4-4-2",
+          "direccion": "derecha",
+          "comentarios": "Minuto 63: entra León y el equipo pasa a jugar con dos puntas.",
+          "dorsales": [
+            1,
+            2,
+            4,
+            5,
+            3,
+            7,
+            6,
+            8,
+            11,
+            9,
+            17
+          ]
+        }
+      ],
+      "tipo": "Liga"
+    },
+    {
+      "id": "p2",
+      "fecha": "2026-11-22",
+      "jornada": 11,
+      "rival": "Unión Monteverde",
+      "localia": "Visitante",
+      "resultado": "1–1",
+      "notas": "Bloque medio tras ponerse por delante.",
+      "campos": [
+        {
+          "id": "c3",
+          "nombre": "Bloque inicial",
+          "sistema": "4-2-3-1",
+          "direccion": "izquierda",
+          "comentarios": "Los dos mediocentros protegen el carril central.",
+          "dorsales": [
+            1,
+            2,
+            4,
+            5,
+            3,
+            6,
+            8,
+            7,
+            10,
+            11,
+            9
+          ]
+        }
+      ],
+      "tipo": "Liga"
+    }
+  ],
+  "club": "CD Puerto Claro",
+  "analista": "Cuerpo técnico",
+  "contexto": "CD Puerto Claro – Atlético Miravalle",
+  "fecha": "2026-11-25",
+  "fechaPartido": "2026-11-29",
+  "comentariosPartidos": "En los dos partidos buscó amplitud con los laterales.",
+  "bajas": [
+    14
+  ],
+  "motivos": "Rubio, baja por sanción.",
+  "generales": "El equipo alterna dos sistemas según el marcador.",
+  "notasEquipo": "Equipo que mantiene el núcleo de su plantilla.",
+  "tactica": [
+    {
+      "grupo": "Fase ofensiva · Con balón",
+      "bloques": [
+        {
+          "titulo": "Inicio corto",
+          "comentarios": "El pivote baja entre centrales y libera a los laterales.",
+          "imagen": ""
+        },
+        {
+          "titulo": "Inicio largo",
+          "comentarios": "",
+          "imagen": ""
+        },
+        {
+          "titulo": "Progresión",
+          "comentarios": "",
+          "imagen": ""
+        },
+        {
+          "titulo": "Zona de finalización",
+          "comentarios": "",
+          "imagen": ""
+        },
+        {
+          "titulo": "Modo de ataque",
+          "comentarios": "",
+          "imagen": ""
+        },
+        {
+          "titulo": "Ataque preferido / patrón preferido",
+          "comentarios": "",
+          "imagen": ""
+        }
+      ]
+    },
+    {
+      "grupo": "Transición ofensiva",
+      "bloques": [
+        {
+          "titulo": "Primera acción tras recuperación",
+          "comentarios": "",
+          "imagen": ""
+        },
+        {
+          "titulo": "Continuidad del ataque",
+          "comentarios": "",
+          "imagen": ""
+        }
+      ]
+    },
+    {
+      "grupo": "Fase defensiva · Sin balón",
+      "bloques": [
+        {
+          "titulo": "Defensa organizada",
+          "comentarios": "",
+          "imagen": ""
+        },
+        {
+          "titulo": "Segundo apartado defensivo",
+          "comentarios": "",
+          "imagen": ""
+        },
+        {
+          "titulo": "Repliegue",
+          "comentarios": "",
+          "imagen": ""
+        },
+        {
+          "titulo": "Presión",
+          "comentarios": "El delantero orienta la salida hacia la banda.",
+          "imagen": ""
+        },
+        {
+          "titulo": "Modo de presión",
+          "comentarios": "",
+          "imagen": ""
+        },
+        {
+          "titulo": "Defensa del área",
+          "comentarios": "",
+          "imagen": ""
+        }
+      ]
+    },
+    {
+      "grupo": "Transición defensiva",
+      "bloques": [
+        {
+          "titulo": "Reacción tras pérdida",
+          "comentarios": "",
+          "imagen": ""
+        }
+      ]
+    },
+    {
+      "grupo": "Acciones a balón parado",
+      "bloques": [
+        {
+          "titulo": "ABP ofensiva",
+          "comentarios": "",
+          "imagen": ""
+        },
+        {
+          "titulo": "ABP defensiva",
+          "comentarios": "",
+          "imagen": ""
+        }
+      ]
+    },
+    {
+      "grupo": "Propuesta de partido",
+      "bloques": [
+        {
+          "titulo": "Propuesta propia",
+          "comentarios": "Cerrar el pase interior y atacar el espacio a la espalda del lateral.",
+          "imagen": ""
+        }
+      ]
+    }
+  ]
+}
