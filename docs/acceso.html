@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://debjszgouhjixjvaigxb.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Acceso · Análisis de rival</title>
+<link rel="stylesheet" href="./acceso.css">
+<script defer src="./vendor/supabase.js"></script>
+<script type="module" src="./acceso.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <div class="marca"><span aria-hidden="true">◎</span> Análisis de rival</div>
+  <svg viewBox="0 0 360 260" aria-hidden="true" fill="none" stroke="#76a899" stroke-width="1.4">
+    <rect x="10" y="12" width="340" height="236" rx="3"/>
+    <path d="M180 12V248M10 60H66V200H10M10 99H30V161H10M350 60H294V200H350M350 99H330V161H350M66 107Q91 130 66 153M294 107Q269 130 294 153"/>
+    <circle cx="180" cy="130" r="32"/>
+    <path stroke="#baf58c" stroke-dasharray="5 5" d="M95 99L169 130 199 58 274 42 309 130"/>
+    <g fill="#eaffef" stroke="none">
+      <circle cx="40" cy="130" r="7"/><circle cx="112" cy="40" r="7"/><circle cx="95" cy="99" r="7"/><circle cx="95" cy="161" r="7"/><circle cx="112" cy="220" r="7"/>
+      <circle cx="169" cy="130" r="7"/><circle cx="199" cy="58" r="7"/><circle cx="199" cy="202" r="7"/>
+      <circle cx="274" cy="42" r="7"/><circle cx="274" cy="218" r="7"/>
+    </g>
+    <circle cx="309" cy="130" r="8" fill="#baf58c" stroke="none"/><circle cx="309" cy="130" r="14" stroke="#baf58c"/>
+  </svg>
+  <small>Área privada del cuerpo técnico</small>
+</header>
+<section>
+  <form id="login" method="post" hidden>
+    <h1>Iniciar sesión</h1>
+    <p>Usa tu cuenta de Análisis de rival.</p>
+    <label for="correo">Correo electrónico</label>
+    <input id="correo" type="email" autocomplete="username" autocapitalize="none" required>
+    <label for="clave">Contraseña</label>
+    <input id="clave" type="password" autocomplete="current-password" required>
+    <button id="entrar">Entrar</button>
+  </form>
+  <div id="panel" hidden>
+    <h1 id="saludo">Tu sesión</h1>
+    <p>Comprobación de servicios</p>
+    <dl>
+      <div><dt>Autenticación</dt><dd id="auth"></dd></div>
+      <div><dt>Perfil</dt><dd id="perfil"></dd></div>
+      <div><dt>Rol</dt><dd id="rol"></dd></div>
+      <div><dt>Catálogo</dt><dd id="datos"></dd></div>
+      <div><dt>Imágenes</dt><dd id="imagenes"></dd></div>
+    </dl>
+    <button id="salir">Cerrar sesión</button>
+  </div>
+  <p id="aviso" role="status">Comprobando la sesión…</p>
+  <button id="reintentar" hidden>Volver a comprobar</button>
+  <noscript>Activa JavaScript para iniciar sesión.</noscript>
+</section>
+</main>
+</body></html>

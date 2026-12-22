@@ -1,0 +1,17 @@
+import { url, clavePublicable } from '../configuracion/supabase.js';
+
+export function conectar() {
+  const cliente = window.supabase.createClient(url, clavePublicable, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+  });
+  return {
+    entrar: (email, password) => cliente.auth.signInWithPassword({ email, password }),
+    salir: () => cliente.auth.signOut({ scope: 'local' }),
+    sesion: () => cliente.auth.getSession(),
+    escuchar: fn => cliente.auth.onAuthStateChange(fn),
+    usuario: () => cliente.auth.getUser(),
+    perfil: id => cliente.from('perfiles').select('nombre,rol,activo').eq('id',id).maybeSingle(),
+    catalogo: () => cliente.from('temporadas').select('id').limit(1),
+    imagenes: () => cliente.storage.from('imagenes-privadas').list('jugadores', { limit: 1 })
+  };
+}
