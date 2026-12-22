@@ -1,9 +1,19 @@
 <!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Análisis de rival · Informe editable</title>
-<link rel="stylesheet" href="./estilos.css"></head>
+<link rel="stylesheet" href="./estilos.css?v=2">
+<script defer src="./vendor/supabase.js"></script></head>
 <body>
-<header class="top"><div class="top-inner"><span class="mark" aria-hidden="true">◎</span><strong>Análisis de rival</strong><span class="demo">Datos ficticios</span><div class="tabs" aria-label="Modo de informe"><button id="edit" aria-pressed="true">Editar</button><button id="preview" aria-pressed="false">Vista previa</button></div></div></header>
+<p id="espera" role="status">Comprobando tu sesión…</p>
+<div id="informe" hidden>
+<header class="top"><div class="top-inner">
+  <span class="mark" aria-hidden="true">◎</span><strong>Análisis de rival</strong>
+  <span id="cuenta"></span>
+  <div class="tabs" aria-label="Modo de informe"><button id="edit" aria-pressed="true">Editar</button><button id="preview" aria-pressed="false">Vista previa</button></div>
+  <button id="salir">Cerrar sesión</button>
+  <span class="demo">Datos ficticios · Los cambios no se guardan ni se comparten entre dispositivos.</span>
+</div></header>
 <main id="app"></main><p id="status" role="status" class="sr"></p>
-<script type="module" src="./app.js"></script>
+</div>
+<script type="module" src="./sesion-informe.js"></script>
 </body></html>

@@ -29,6 +29,10 @@ async function comprobar() {
     if (actual !== revision) return;
     if (sesion.error) throw sesion.error;
     if (!sesion.data.session) return desconectado();
+    if (!new URLSearchParams(location.search).has('diagnostico')) {
+      location.replace('./index.html?v=2');
+      return;
+    }
     el('panel').hidden = false;
     const { data: {user}, error } = await api.usuario();
     if (actual !== revision) return;

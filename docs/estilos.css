@@ -9,7 +9,15 @@ button:hover{filter:brightness(.96)}
 .top{background:#122c27;color:#fff}
 .top-inner{max-width:1280px;margin:auto;padding:.66rem 1.6rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
 .mark{font-size:1.55rem;color:#abdbc4;line-height:1}
-.demo{color:#b4cbbf;font-size:.81rem}
+.demo{color:#c4dfd3;font-size:.81rem;flex-basis:100%}
+#cuenta{font-size:.87rem;overflow-wrap:anywhere}
+#salir{background:transparent;color:white;border:1px solid #79988e;font-size:.85rem}
+#espera{padding:1rem;text-align:center}
+@media(max-width:600px){
+ .top .top-inner{gap:.45rem}
+ #cuenta{flex-basis:100%}
+ .top .tabs button,#salir{font-size:.8rem;padding:.6rem .45rem}
+}
 .tabs{display:flex;gap:.3rem;margin-left:auto}
 .tabs button{background:transparent;color:#e3f0e9}
 .tabs button[aria-pressed=true]{background:#e2f1e7;color:#13352a}
