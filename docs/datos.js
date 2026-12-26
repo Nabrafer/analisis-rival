@@ -5,7 +5,13 @@ export async function cargarInforme() {
   const origen = incorporados ? JSON.parse(incorporados.textContent) : await leerJson();
   const plantilla = origen.plantilla.map(([dorsal, nombre, posicion, pie]) => ({dorsal, nombre, posicion, pie}));
   const prevista = crearCampograma({nombre:"Posible alineación", jugadores:plantilla.slice(0,11)});
-  return {...origen, plantilla, prevista, partidos: origen.partidos.map(partido => ({
+  const tactica = origen.tactica.filter(fase => fase.grupo !== 'Propuesta de partido');
+  const anterior = origen.tactica.find(fase => fase.grupo === 'Propuesta de partido');
+  const propuesta = origen.propuesta ?? tactica.map(({grupo,bloques}) => ({
+    grupo, bloques: bloques.map(({titulo}) => ({titulo,comentarios:'',imagen:''}))
+  }));
+  return {...origen, tactica, propuesta, planGeneral: anterior?.bloques ?? [],
+    plantilla, prevista, partidos: origen.partidos.map(partido => ({
     ...partido,
     campos: partido.campos.map(campo => crearCampograma({
       ...campo,

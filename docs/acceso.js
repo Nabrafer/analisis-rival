@@ -30,7 +30,7 @@ async function comprobar() {
     if (sesion.error) throw sesion.error;
     if (!sesion.data.session) return desconectado();
     if (!new URLSearchParams(location.search).has('diagnostico')) {
-      location.replace('./index.html?v=2');
+      location.replace('./index.html?v=3');
       return;
     }
     el('panel').hidden = false;

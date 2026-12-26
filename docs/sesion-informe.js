@@ -1,4 +1,4 @@
-import { conectar } from './servicios/autenticacion.js';
+import { conectar } from './servicios/autenticacion.js?v=3';
 
 const informe = document.querySelector('#informe');
 const salir = document.querySelector('#salir');
@@ -24,12 +24,13 @@ async function verificar() {
     const { data: perfil, error: fallo } = await api.perfil(user.id);
     if (turno !== revision) return;
     if (fallo || !perfil?.activo || !['usuario','administrador'].includes(perfil.rol)) return volver(true);
+    const primeraCarga = !cuenta;
     cuenta = user.id;
     const rol = perfil.rol === 'administrador' ? 'Administrador' : 'Usuario';
     document.querySelector('#cuenta').textContent = perfil.nombre + ' · ' + rol;
     espera.hidden = true;
     informe.hidden = false;
-    await import('./app.js');
+    if (primeraCarga) (await import('./app.js?v=3')).iniciar(api);
   } catch {
     if (turno !== revision) return;
     informe.hidden = true;

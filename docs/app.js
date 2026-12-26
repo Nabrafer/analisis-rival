@@ -1,4 +1,5 @@
-import { cargarInforme } from './datos.js';
+import { cargarInforme } from './datos.js?v=3';
+import { prepararPDF } from './exportacion/interfaz.js';
 import { formaciones, crearId, crearCampograma, cambiarSistema, restablecerPuesto, asignarJugador, duplicarCampo } from './modelo.js';
 import { nodo, dibujarCampo } from './campo.js';
 
@@ -6,6 +7,54 @@ const app = document.querySelector('#app');
 const editar = document.querySelector('#edit');
 const previsualizar = document.querySelector('#preview');
 let informe, soloVista = false, partidoId, campoId, puestoActivo = 0;
+let api, ejemplo, equipos = [], consulta = 0, temporizador;
+const normalizar = texto => texto.trim().toLocaleLowerCase('es');
+function nombrePartido(partido) {
+  const equipo = informe.equipo.trim() || 'Equipo analizado';
+  const rival = partido.rival.trim() || 'Equipo por elegir';
+  return partido.localia === 'Visitante' ? rival+' - '+equipo : equipo+' - '+rival;
+}
+function refrescarPartidos() {
+  app.querySelectorAll('.partido').forEach((boton,i) => {
+    const p = informe.partidos[i];
+    boton.querySelector('strong').textContent = nombrePartido(p);
+    boton.querySelector('small').textContent = ['Jornada '+(p.jornada || '—'),p.localia,p.resultado].filter(Boolean).join(' · ');
+    if (p.id === partidoId) app.querySelector('.partido-editor h2').textContent = nombrePartido(p);
+  });
+}
+function opcionesRival() {
+  const select = app.querySelector('.contrario select');
+  if (!select) return;
+  const partido = informe.partidos.find(p => p.id === partidoId);
+  const nombres = equipos.filter(n => normalizar(n) !== normalizar(informe.equipo));
+  const actual = partido.manual ? '' : partido.rival;
+  select.replaceChildren(new Option('Selecciona equipo',''));
+  if (actual && !nombres.includes(actual)) select.add(new Option(actual+' (actual)',actual));
+  for (const nombre of nombres) select.add(new Option(nombre,nombre));
+  select.add(new Option('Equipo nuevo','__nuevo__'));
+  select.value = partido.manual ? '__nuevo__' : actual;
+}
+function consultarLiga() {
+  const turno = ++consulta;
+  clearTimeout(temporizador);
+  const liga = informe.liga.trim(), temporada = informe.temporada.trim();
+  equipos = liga === ejemplo.liga && temporada === ejemplo.temporada ? ejemplo.equipos : [];
+  opcionesRival();
+  if (!liga || !temporada) return;
+  temporizador = setTimeout(async () => {
+    try {
+      const {data,error} = await api.equiposLiga(liga,temporada);
+      if (turno !== consulta) return;
+      if (error) throw error;
+      if (data?.equipos?.length) {
+        equipos = data.equipos.map(e => e.nombre).sort((a,b)=>a.localeCompare(b,'es'));
+        opcionesRival();
+      }
+    } catch {
+      if (turno === consulta) anunciar('No se pudo consultar la liga. Puedes usar Equipo nuevo.');
+    }
+  }, 250);
+}
 const anunciar = mensaje => { document.querySelector('#status').textContent = mensaje; };
 
 function boton(texto, accion, clase = '') {
@@ -76,7 +125,7 @@ function mostrarEditor(cabecera) {
   for (const partido of informe.partidos) {
     const enlace = boton('',()=>{activar(partido);render();},'partido');
     enlace.setAttribute('aria-pressed', String(partido.id === partidoId));
-    enlace.append(nodo('strong','',partido.rival || 'Nuevo partido'),
+    enlace.append(nodo('strong','',nombrePartido(partido)),
       nodo('small','', ['Jornada '+(partido.jornada || '—'),partido.localia,partido.resultado].filter(Boolean).join(' · ')));
     lista.append(enlace);
   }
@@ -89,7 +138,8 @@ function mostrarEditor(cabecera) {
   const partido = informe.partidos.find(item => item.id === partidoId);
   espacio.append(lateral);
   if (partido) espacio.append(editarPartido(partido));
-  app.append(espacio, contextoDeportivo(), alineacionPrevista(), analisisTactico(),nodo('p','nota','Los cambios duran mientras esta página permanezca abierta. La vista previa usa el borrador actual.'));
+  app.append(espacio, contextoDeportivo(), alineacionPrevista(), ...capitulos(),nodo('p','nota','Los cambios duran mientras esta página permanezca abierta. La vista previa usa el borrador actual.'));
+  opcionesRival();
 }
 
 function editarPartido(partido) {
@@ -97,23 +147,28 @@ function editarPartido(partido) {
   const detalles = nodo('details','detalles');
   detalles.open = !partido.rival;
   const campos = nodo('div','partido-form');
-  const rival = control('Equipo contrario',partido.rival,v=>{partido.rival=v;});
-  campos.append(rival,control('Fecha',partido.fecha,v=>{partido.fecha=v;},'date'),
+  const manual = control('Nombre del equipo nuevo',partido.nombreManual || '',v=>{
+    partido.nombreManual = partido.rival = v;
+  });
+  manual.hidden = !partido.manual;
+  const rival = selector('Equipo contrario',[], '',v=>{
+    partido.manual = v === '__nuevo__';
+    partido.rival = partido.manual ? partido.nombreManual || '' : v;
+    manual.hidden = !partido.manual;
+    if (partido.manual) manual.querySelector('input').focus();
+    refrescarPartidos();
+  });
+  rival.classList.add('contrario');
+  campos.append(rival,manual,control('Fecha',partido.fecha,v=>{partido.fecha=v;},'date'),
     control('Jornada analizada',partido.jornada,v=>{partido.jornada=v;},'number'),
     selector('Tipo de partido',['Liga','Copa','Amistoso'].map(v=>[v,v]),partido.tipo,v=>{partido.tipo=v;}),
     selector('Condición',[['Local','Local'],['Visitante','Visitante'],['Neutral','Neutral']],partido.localia,v=>{partido.localia=v;}),
     control('Resultado',partido.resultado,v=>{partido.resultado=v;}),
     control('Notas del partido',partido.notas,v=>{partido.notas=v;},'textarea'));
   detalles.append(nodo('summary','','Datos del partido'),campos);
-  detalles.addEventListener('toggle',()=>{
-    if (!detalles.open) {
-      panel.querySelector('h2').textContent = partido.rival || 'Nuevo partido';
-      document.querySelector('.partido[aria-pressed="true"] strong').textContent = partido.rival || 'Nuevo partido';
-      document.querySelector('.partido[aria-pressed="true"] small').textContent =
-        ['Jornada '+(partido.jornada || '—'),partido.localia,partido.resultado].filter(Boolean).join(' · ');
-    }
-  });
-  panel.append(nodo('h2','',partido.rival || 'Nuevo partido'),detalles);
+  campos.addEventListener('input',refrescarPartidos);
+  campos.addEventListener('change',refrescarPartidos);
+  panel.append(nodo('h2','',nombrePartido(partido)),detalles);
   const barra = nodo('div','campos-barra');
   barra.append(nodo('h3','','Campogramas'),boton('Añadir campograma',()=>{
     const nuevo = crearCampograma({nombre:'Campograma '+(partido.campos.length+1)});
@@ -197,7 +252,7 @@ function mostrarInforme() {
   app.append(plantillaRival(),nodo('h2','separador','Últimos partidos y contexto'));
   for(const partido of informe.partidos) {
     const bloque = nodo('section','panel informe-partido');
-    bloque.append(nodo('h2','', partido.rival || 'Partido sin nombre'),
+    bloque.append(nodo('h2','', nombrePartido(partido)),
       nodo('p','contexto',[partido.jornada && 'Jornada analizada '+partido.jornada,partido.fecha,partido.tipo,partido.localia,partido.resultado].filter(Boolean).join(' · ')));
     if (partido.notas) bloque.append(nodo('p','texto',partido.notas));
     const rejilla = nodo('div','vista-campos');
@@ -211,12 +266,17 @@ function mostrarInforme() {
     bloque.append(rejilla);
     app.append(bloque);
   }
-  app.append(contextoDeportivo(),alineacionPrevista(),analisisTactico());
+  app.append(contextoDeportivo(),alineacionPrevista(),...capitulos());
 }
 
-async function iniciar() {
+export async function iniciar(servicio) {
   try {
+    api = servicio;
     informe = await cargarInforme();
+    prepararPDF(informe);
+    ejemplo = {liga:informe.liga, temporada:informe.temporada,
+      equipos:[...new Set([informe.club,informe.equipo,...informe.partidos.filter(p=>p.tipo==='Liga').map(p=>p.rival)])].sort()};
+    consultarLiga();
     activar(informe.partidos[0]);
     editar.addEventListener('click',()=>{soloVista=false;render();});
     previsualizar.addEventListener('click',()=>{soloVista=true;render();});
@@ -252,7 +312,11 @@ function datosPortada(cabecera) {
     ['club','Club propio'],['equipo','Equipo rival analizado'],['analista','Preparado por'],
     ['contexto','Partido o contexto'],['fecha','Fecha del informe','date'],['fechaPartido','Fecha del partido','date'],
     ['liga','Competición'],['temporada','Temporada'],['jornada','Jornada del encuentro','number']
-  ]) ficha.append(dato(informe,clave,titulo,tipo,actualizar));
+  ]) ficha.append(dato(informe,clave,titulo,tipo,()=>{
+    actualizar();
+    if (clave === 'equipo') { refrescarPartidos(); opcionesRival(); }
+    if (clave === 'liga' || clave === 'temporada') consultarLiga();
+  }));
   ficha.append(nodo('p','contexto','Formación prevista · '+informe.prevista.sistema));
   return ficha;
 }
@@ -339,11 +403,36 @@ function ilustracion(bloque) {
   return zona;
 }
 
-function analisisTactico() {
+function capitulos() {
+  return [capitulo('Análisis táctico',informe.tactica,false),
+    capitulo('Propuesta de partido',informe.propuesta,true)];
+}
+
+function capitulo(titulo, fases, plan) {
   const zona = nodo('section','tactica');
-  zona.append(nodo('h2','separador','Análisis táctico'));
-  for(const grupo of informe.tactica) {
+  zona.setAttribute('aria-label',titulo);
+  zona.append(nodo('h2','separador',titulo));
+  if (plan) for (const general of informe.planGeneral) {
+    const resumen = nodo('div','panel resumen');
+    resumen.append(dato(general,'comentarios',general.titulo,'textarea'),ilustracion(general));
+    zona.append(resumen);
+  }
+  const complementarias = [2,3,0,1,4];
+  for(const [indice,grupo] of fases.entries()) {
     const panel = seccion(grupo.grupo);
+    panel.dataset.nombre = titulo+' / '+grupo.grupo;
+    panel.id = (plan ? 'plan-' : 'analisis-')+indice;
+    if (!soloVista) {
+      const destino = complementarias[indice];
+      const otra = (plan ? informe.tactica : informe.propuesta)[destino];
+      const enlace = boton((plan ? 'Ver análisis' : 'Ver propuesta')+' · '+otra.grupo,()=>{
+        const objetivo = document.getElementById((plan ? 'analisis-' : 'plan-')+destino);
+        objetivo.open = true;
+        objetivo.querySelector('summary').focus({preventScroll:true});
+        objetivo.scrollIntoView({block:'start'});
+      },'outline complemento');
+      panel.append(enlace);
+    }
     const rejilla=nodo('div','bloques');
     for(const bloque of grupo.bloques) {
       const item=nodo('article','bloque');
@@ -357,5 +446,3 @@ function analisisTactico() {
   }
   return zona;
 }
-
-iniciar();

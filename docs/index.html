@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Análisis de rival · Informe editable</title>
-<link rel="stylesheet" href="./estilos.css?v=2">
+<link rel="stylesheet" href="./estilos.css?v=3">
 <script defer src="./vendor/supabase.js"></script></head>
 <body>
 <p id="espera" role="status">Comprobando tu sesión…</p>
@@ -10,10 +10,31 @@
   <span class="mark" aria-hidden="true">◎</span><strong>Análisis de rival</strong>
   <span id="cuenta"></span>
   <div class="tabs" aria-label="Modo de informe"><button id="edit" aria-pressed="true">Editar</button><button id="preview" aria-pressed="false">Vista previa</button></div>
+  <button id="pdf" disabled>Exportar PDF</button>
   <button id="salir">Cerrar sesión</button>
   <span class="demo">Datos ficticios · Los cambios no se guardan ni se comparten entre dispositivos.</span>
 </div></header>
+<dialog id="pdf-opciones" aria-labelledby="tit-pdf">
+  <div class="acciones-pdf"><h2 id="tit-pdf">Exportar informe</h2><button id="cerrar-pdf">Cerrar</button></div>
+  <p>A4 vertical · Se incluye el borrador actual.</p>
+  <p id="cuenta-pdf"></p>
+  <button id="rapido">Descargar informe completo</button>
+  <button id="ajustes" class="outline">Personalizar</button>
+  <details>
+    <summary>Opciones de exportación</summary>
+    <label>Nombre del archivo<input id="nombre-pdf"></label>
+    <fieldset><legend>Contenido</legend></fieldset>
+    <p>Emblemas opcionales para esta sesión. Sin archivo se usan las iniciales.</p>
+    <label>Color del club<input type="color" id="color-club" value="#126557"></label>
+    <label>Escudo propio<input type="file" id="propio" accept="image/png,image/jpeg,image/webp"></label>
+    <label>Escudo rival<input type="file" id="rival" accept="image/png,image/jpeg,image/webp"></label>
+    <label>Logotipo de competición<input type="file" id="competicion" accept="image/png,image/jpeg,image/webp"></label>
+    <details id="fotos-pdf"><summary>Fotos de jugadores para este PDF</summary></details>
+    <div class="acciones-pdf"><button id="ver-pdf">Vista previa PDF</button><button id="avanzado">Descargar selección</button></div>
+  </details>
+  <output role="status"></output><a id="resultado-pdf" hidden></a>
+</dialog>
 <main id="app"></main><p id="status" role="status" class="sr"></p>
 </div>
-<script type="module" src="./sesion-informe.js"></script>
+<script type="module" src="./sesion-informe.js?v=3"></script>
 </body></html>

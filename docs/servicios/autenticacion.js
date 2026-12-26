@@ -12,6 +12,9 @@ export function conectar() {
     usuario: () => cliente.auth.getUser(),
     perfil: id => cliente.from('perfiles').select('nombre,rol,activo').eq('id',id).maybeSingle(),
     catalogo: () => cliente.from('temporadas').select('id').limit(1),
+    equiposLiga: (liga, temporada) => cliente.from('ligas')
+      .select('temporadas!inner(nombre),equipos(nombre)')
+      .eq('nombre', liga).eq('temporadas.nombre', temporada).maybeSingle(),
     imagenes: () => cliente.storage.from('imagenes-privadas').list('jugadores', { limit: 1 })
   };
 }
