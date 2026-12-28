@@ -1,9 +1,10 @@
-import { conectar } from './servicios/autenticacion.js?v=3';
+import { conectar } from './servicios/autenticacion.js?v=5';
+import { iniciarCatalogo } from './catalogo.js';
 
 const informe = document.querySelector('#informe');
 const salir = document.querySelector('#salir');
 const espera = document.querySelector('#espera');
-let api, cuenta, revision = 0;
+let api, cuenta, rolActual, revision = 0;
 
 function volver(diagnostico = false) {
   revision++;
@@ -30,7 +31,11 @@ async function verificar() {
     document.querySelector('#cuenta').textContent = perfil.nombre + ' · ' + rol;
     espera.hidden = true;
     informe.hidden = false;
-    if (primeraCarga) (await import('./app.js?v=3')).iniciar(api);
+    rolActual = perfil.rol;
+    if (primeraCarga) {
+      iniciarCatalogo(api.deporte, () => rolActual);
+      (await import('./app.js?v=3')).iniciar(api);
+    }
   } catch {
     if (turno !== revision) return;
     informe.hidden = true;
@@ -59,6 +64,9 @@ window.addEventListener('DOMContentLoaded', () => {
     if (cuenta && sesion && cuenta !== sesion.user.id) location.reload();
   });
   window.addEventListener('pageshow', e => { if (e.persisted) verificar(); });
-  window.addEventListener('pagehide', () => { informe.hidden = true; });
+  window.addEventListener('pagehide', () => {
+    document.querySelector('#catalogo').close();
+    informe.hidden = true;
+  });
   verificar();
 });

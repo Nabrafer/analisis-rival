@@ -120,8 +120,8 @@ main>.nota{margin-top:.9rem}
 .lectura strong{font-size:.84rem;color:var(--muted)}
 .lectura p{margin:.18rem 0}
 .separador{margin:1.6rem 0 .85rem}
-.jugador,.opcion{display:flex;align-items:center;gap:.55rem;padding:.55rem;background:#f2f6f2;border-radius:7px}
-.jugador small{margin-left:auto;color:var(--muted)}
+#app .jugador,.opcion{display:flex;align-items:center;gap:.55rem;padding:.55rem;background:#f2f6f2;border-radius:7px}
+#app .jugador small{margin-left:auto;color:var(--muted)}
 .numero{width:1.8rem;text-align:center;color:var(--verde)}
 .bajas{display:flex;gap:.4rem;flex-wrap:wrap}
 .opcion input{width:auto;accent-color:var(--verde)}

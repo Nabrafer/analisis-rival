@@ -1,0 +1,60 @@
+#abrir-catalogo{color:#143b32}
+#catalogo{width:min(94vw,800px);max-height:92dvh;border:0;border-radius:16px;padding:clamp(.9rem,3vw,1.7rem);background:var(--fondo);color:var(--ink);overflow-wrap:anywhere}
+#catalogo::backdrop{background:#092522aa}
+#catalogo .fila,#catalogo .acciones{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+#catalogo .fila{justify-content:space-between}
+#catalogo h2{margin:0}
+#catalogo button{background:white;border-color:var(--borde);font-size:.9rem}
+#catalogo .principal{background:var(--verde);color:white}
+#catalogo .peligro,#estado-catalogo[data-error=true]{color:#972a1d}
+#aviso-catalogo,#catalogo small{color:var(--muted);font-size:.9rem}
+#estado-catalogo{color:var(--verde);font-weight:600}
+#contenido-catalogo{border:0;margin:0;padding:0;min-width:0;display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}
+#catalogo label{display:grid;gap:.3rem;flex:1 1 245px;min-width:0;font-size:.88rem;font-weight:650}
+#catalogo input,#catalogo select{min-width:0;width:100%;font-size:1rem;font-weight:400;padding:.55rem;border:1px solid var(--borde);border-radius:7px;background:white}
+#catalogo .nivel{align-items:flex-end}
+#catalogo form{display:grid;gap:.9rem}
+#catalogo button:disabled{opacity:.55}
+#catalogo img{display:block;width:60px;height:60px;object-fit:contain}
+#catalogo .coincidencias{display:grid;gap:.45rem;min-width:0}
+#catalogo .coincidencias:empty{display:none}
+#catalogo .retrato{display:grid;place-items:center;background:var(--suave);color:var(--verde);font-weight:700;width:48px;aspect-ratio:1;border-radius:12px;overflow:hidden}
+#catalogo .retrato img{width:100%;height:100%;object-fit:cover}
+#catalogo .datos-jugador{flex:1 1 135px;min-width:0;display:grid}
+#catalogo .foto-editor{display:grid;grid-template-columns:160px minmax(0,1fr);align-items:center;gap:1rem;padding:.8rem;border-radius:12px;background:var(--fondo)}
+#catalogo .foto-muestra .retrato,#catalogo .retrato.grande,#catalogo .foto-muestra canvas{display:block;width:160px;border-radius:12px;margin:auto}
+#catalogo .foto-muestra .retrato,#catalogo .retrato.grande{display:grid}
+#catalogo .foto-opciones{min-width:0}
+#catalogo .foto-opciones label{margin:.35rem 0}
+#catalogo input[type=range]{accent-color:var(--verde);padding:0;margin:0}
+#catalogo .foto-opciones button{margin-top:.45rem}
+#catalogo form{grid-template-columns:minmax(0,1fr)}
+@media(max-width:600px){#catalogo .foto-editor{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){#catalogo .nivel label{flex-basis:100%}#catalogo .panel{padding:.75rem}}
+#catalogo{width:min(96vw,1000px)}
+#catalogo .panel{min-width:0}
+#catalogo .filtros{margin:1rem 0}
+#catalogo .tabla-scroll{overflow:auto;max-height:54vh}
+#catalogo table{width:100%;border-collapse:collapse;font-size:.92rem;line-height:1.35}
+#catalogo th,#catalogo td{padding:.48rem;text-align:left;border-bottom:1px solid var(--borde);overflow-wrap:normal}
+#catalogo th{position:sticky;top:0;background:#165b49;color:white;font-size:.8rem}
+#catalogo .plantilla-tabla :is(th,td):is(:first-child,:nth-child(2),:nth-child(4),:nth-child(5)){width:1%;white-space:nowrap;text-align:center}
+#catalogo .plantilla-tabla :is(th,td):is(:nth-child(3),:nth-child(6)){min-width:6.5rem;overflow-wrap:anywhere}
+#catalogo tbody tr{cursor:pointer}
+#catalogo tbody tr:hover{background:#edf6f1}
+#catalogo td button{background:transparent;text-align:left;border:0;padding:0;color:var(--verde)}
+#catalogo .roles,#catalogo .ficha-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:.6rem;margin-top:.7rem}
+#catalogo .roles label,#catalogo .marca{display:flex;align-items:center;gap:.45rem}
+#catalogo input[type=checkbox]{width:1.1rem;height:1.1rem;accent-color:var(--verde)}
+#catalogo .ficha-datos div,#catalogo .notas{background:var(--fondo);padding:.8rem;border-radius:10px}
+#catalogo .ficha-datos strong,#catalogo .notas small{display:block}
+#catalogo .notas p{white-space:pre-wrap}
+#catalogo textarea{width:100%;min-height:7rem;margin:.5rem 0}
+#catalogo .panel>*{min-width:0}
+#catalogo .entradas,#catalogo .revision-lista section{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem}
+#catalogo .revision-lista{max-height:42vh;overflow:auto}
+#catalogo .revision-lista section{padding:.75rem;border-bottom:1px solid var(--borde)}
+#catalogo .revision-lista section:nth-child(odd){background:var(--fondo)}
+#catalogo .entradas p{margin:0}
+#catalogo h3+.acciones{margin-top:.7rem}
+@media(max-width:600px){#catalogo{max-width:100%;max-height:100dvh;width:100%;height:100dvh;border-radius:0}#catalogo td,#catalogo th{padding:.4rem}#catalogo .retrato:not(.grande){width:36px}#catalogo .foto-muestra .retrato:not(.grande){width:150px}}

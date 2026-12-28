@@ -1,10 +1,12 @@
 import { url, clavePublicable } from '../configuracion/supabase.js';
+import { servicioDeportivo } from './deporte.js';
 
 export function conectar() {
   const cliente = window.supabase.createClient(url, clavePublicable, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   });
   return {
+    deporte: servicioDeportivo(cliente),
     entrar: (email, password) => cliente.auth.signInWithPassword({ email, password }),
     salir: () => cliente.auth.signOut({ scope: 'local' }),
     sesion: () => cliente.auth.getSession(),

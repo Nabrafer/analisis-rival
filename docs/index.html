@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Análisis de rival · Informe editable</title>
-<link rel="stylesheet" href="./estilos.css?v=3">
+<link rel="stylesheet" href="./estilos.css?v=11">
+<link rel="stylesheet" href="./catalogo.css?v=11">
 <script defer src="./vendor/supabase.js"></script></head>
 <body>
 <p id="espera" role="status">Comprobando tu sesión…</p>
@@ -11,9 +12,16 @@
   <span id="cuenta"></span>
   <div class="tabs" aria-label="Modo de informe"><button id="edit" aria-pressed="true">Editar</button><button id="preview" aria-pressed="false">Vista previa</button></div>
   <button id="pdf" disabled>Exportar PDF</button>
+  <button id="abrir-catalogo">Base de datos</button>
   <button id="salir">Cerrar sesión</button>
-  <span class="demo">Datos ficticios · Los cambios no se guardan ni se comparten entre dispositivos.</span>
+  <span class="demo">Informe de prueba · Los cambios del informe no se guardan. La base de datos sí es compartida.</span>
 </div></header>
+<dialog id="catalogo" aria-labelledby="titulo-catalogo">
+  <div class="fila"><h2 id="titulo-catalogo">Base de datos deportiva</h2><button id="volver-informe">Volver al informe</button></div>
+  <p id="aviso-catalogo"></p>
+  <p role="status" id="estado-catalogo"></p>
+  <fieldset id="contenido-catalogo"></fieldset>
+</dialog>
 <dialog id="pdf-opciones" aria-labelledby="tit-pdf">
   <div class="acciones-pdf"><h2 id="tit-pdf">Exportar informe</h2><button id="cerrar-pdf">Cerrar</button></div>
   <p>A4 vertical · Se incluye el borrador actual.</p>
@@ -36,5 +44,5 @@
 </dialog>
 <main id="app"></main><p id="status" role="status" class="sr"></p>
 </div>
-<script type="module" src="./sesion-informe.js?v=3"></script>
+<script type="module" src="./sesion-informe.js?v=5"></script>
 </body></html>
