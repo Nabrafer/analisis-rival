@@ -1,11 +1,11 @@
 import '../vendor/pdf/jspdf.umd.min.js';
+import { identidad } from '../modelo.js';
 import {Regular,Bold} from '../vendor/pdf/fuentes.js';
 
 const tinta='#102F32', verde='#126557', gris='#50696B', claro='#EAF3EE', lima='#C7EA80', blanco='#FFFFFF';
 const fecha=s=>s?s.split('-').reverse().join('/'):'';
 const iniciales=s=>s.trim().split(/\s+/).map(p=>p[0]).join('').slice(0,3).toUpperCase();
-const posiciones={POR:'Portero',LT:'Lateral',CT:'Central',MC:'Mediocentro',EXT:'Extremo',DC:'Delantero'};
-const orden=Object.keys(posiciones);
+import {posiciones, principales as orden} from '../posiciones.js';
 const tiene=b=>b.comentarios?.trim() || b.imagen;
 function cruce(i,p) {
   const equipos=[i.equipo||'Equipo analizado',p.rival||'Por determinar'];
@@ -43,8 +43,8 @@ export async function crearPDF(i, seleccion, recursos={}, colorClub=verde) {
   doc.setProperties({title:i.titulo||i.equipo});
   const fotos=new Map(), logos={};
   if(['plantilla','partidos','once'].some(incluir)) for(const j of i.plantilla) {
-    const src=recursos['foto-'+j.dorsal] || j.foto;
-    if(src) fotos.set(j.dorsal,await imagen(src,true));
+    const src=recursos['foto-'+identidad(j)] || j.foto;
+    if(src) fotos.set(identidad(j),await imagen(src,true));
   }
   for(const nombre of ['propio','rival','competicion']) logos[nombre]=await imagen(recursos[nombre]);
   const rect=(x,y,w,h,color)=>doc.setFillColor(color).rect(x,y,w,h,'F');
@@ -98,7 +98,7 @@ export async function crearPDF(i, seleccion, recursos={}, colorClub=verde) {
   }
   function retrato(j,x,cy,r) {
     doc.setFillColor('#E0EBE9').circle(x,cy,r,'F');
-    const foto=fotos.get(j?.dorsal);
+    const foto=fotos.get(identidad(j));
     if(foto) poner(foto,x-r,cy-r,2*r,2*r);
     else {
       doc.setFillColor('#6A8987').circle(x,cy-r*.29,r*.37,'F');
@@ -173,7 +173,7 @@ export async function crearPDF(i, seleccion, recursos={}, colorClub=verde) {
       if(y+11.5>275){pagina('Plantilla rival');cabecera();}
       if(n%2===0)rect(14,y,182,11.5,claro);
       retrato(j,22,y+5.75,4.35);
-      texto(j.dorsal,41,y+7.2,10,true,verde);
+      texto(j.dorsal??'–',41,y+7.2,10,true,verde);
       texto(j.nombre,61,y+7.2,10,true,tinta,'left',47);
       texto(posiciones[j.posicion]||j.posicion,111,y+7.2,10);
       texto(j.pie,158,y+7.2,10);y+=11.5;
@@ -225,7 +225,7 @@ export async function crearPDF(i, seleccion, recursos={}, colorClub=verde) {
   if(incluir('contexto') && [i.comentariosPartidos,i.motivos,i.generales,...i.bajas].some(Boolean)){
     pagina('Contexto deportivo');
     parrafo(i.comentariosPartidos);
-    const bajas=i.plantilla.filter(j=>i.bajas.includes(j.dorsal)).map(j=>j.dorsal+' · '+j.nombre);
+    const bajas=i.plantilla.filter(j=>i.bajas.includes(identidad(j))).map(j=>(j.dorsal??'S/D')+' · '+j.nombre);
     if(bajas.length||i.motivos){titulo('Bajas y dudas');parrafo(bajas.join('     '));parrafo(i.motivos);}
     parrafo(i.generales);
   }

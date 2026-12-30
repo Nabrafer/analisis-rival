@@ -1,5 +1,7 @@
 import { cargarInforme } from './datos.js?v=3';
-import { prepararPDF } from './exportacion/interfaz.js';
+import { prepararPDF } from './exportacion/interfaz.js?v=15';
+import { conectarRival } from './rival.js';
+import { identidad } from './modelo.js';
 import { formaciones, crearId, crearCampograma, cambiarSistema, restablecerPuesto, asignarJugador, duplicarCampo } from './modelo.js';
 import { nodo, dibujarCampo } from './campo.js';
 
@@ -92,6 +94,7 @@ function activar(partido, campo = partido.campos[0]) {
 }
 
 function render() {
+  document.querySelector('#elegir-rival').hidden = soloVista;
   editar.setAttribute('aria-pressed', String(!soloVista));
   previsualizar.setAttribute('aria-pressed', String(soloVista));
   const abiertos = [...app.querySelectorAll('details.apartado[open]')].map(e=>e.dataset.nombre);
@@ -99,7 +102,7 @@ function render() {
   cabecera.append(nodo('p','eyebrow',informe.liga + '  /  Temporada ' + informe.temporada),
     nodo('h1','',informe.titulo || 'Informe sin título'));
   const contexto = nodo('p','contexto');
-  contexto.append(nodo('strong','', 'Jornada ' + informe.jornada), '  ·  Próximo rival: ' + informe.equipo);
+  contexto.append(nodo('strong','', 'Jornada ' + (informe.jornada||'—')), '  ·  Próximo rival: ' + informe.equipo);
   cabecera.append(contexto);
   app.replaceChildren(cabecera);
   if (soloVista) mostrarInforme();
@@ -222,9 +225,9 @@ function editarCampo(campo, lista) {
     fichas.forEach((f,i)=>f.classList.toggle('activa',i===puestoActivo));
     const actual = campo.puestos[puestoActivo].jugador;
     const puestos = selector(esPrevia ? 'Puesto previsto' : 'Puesto',campo.puestos.map((p,i)=>[i,(i+1)+' · '+(p.jugador?.nombre ?? 'Vacante')]),puestoActivo,i=>{seleccionarPuesto(Number(i));asignacion.querySelector('select').focus();});
-    const jugadores = selector(esPrevia ? 'Jugador previsto' : 'Jugador', [['','Sin asignar'],...informe.plantilla.map(j=>[j.dorsal,j.dorsal+' · '+j.nombre+' · '+j.posicion])],
-      actual?.dorsal ?? '',d=>{
-        asignarJugador(campo,puestoActivo,informe.plantilla.find(j=>String(j.dorsal)===d));
+    const jugadores = selector(esPrevia ? 'Jugador previsto' : 'Jugador', [['','Sin asignar'],...informe.plantilla.map(j=>[identidad(j),etiquetaJugador(j)+' · '+j.posicion])],
+      identidad(actual) ?? '',d=>{
+        asignarJugador(campo,puestoActivo,informe.plantilla.find(j=>String(identidad(j))===d));
         render();
         anunciar('Alineación actualizada');
         document.querySelector((esPrevia ? '.prevista ' : '.partido-editor ') + '.asignacion label:nth-child(2) select').focus();
@@ -269,7 +272,11 @@ function mostrarInforme() {
   app.append(contextoDeportivo(),alineacionPrevista(),...capitulos());
 }
 
-export async function iniciar(servicio) {
+function etiquetaJugador(j) {
+  return (j.dorsal ?? 'S/D')+' · '+j.nombre+(j.completo && j.completo!==j.nombre?' · '+j.completo:'');
+}
+
+export async function iniciar(servicio, analista) {
   try {
     api = servicio;
     informe = await cargarInforme();
@@ -278,6 +285,15 @@ export async function iniciar(servicio) {
       equipos:[...new Set([informe.club,informe.equipo,...informe.partidos.filter(p=>p.tipo==='Liga').map(p=>p.rival)])].sort()};
     consultarLiga();
     activar(informe.partidos[0]);
+    conectarRival(api.deporte,analista,informe,(nuevo,nombres)=>{
+      clearTimeout(temporizador);
+      consulta++;
+      informe=nuevo;
+      equipos=nombres;
+      activar(informe.partidos[0]);
+      prepararPDF(informe);
+      render();
+    });
     editar.addEventListener('click',()=>{soloVista=false;render();});
     previsualizar.addEventListener('click',()=>{soloVista=true;render();});
     render();
@@ -312,11 +328,19 @@ function datosPortada(cabecera) {
     ['club','Club propio'],['equipo','Equipo rival analizado'],['analista','Preparado por'],
     ['contexto','Partido o contexto'],['fecha','Fecha del informe','date'],['fechaPartido','Fecha del partido','date'],
     ['liga','Competición'],['temporada','Temporada'],['jornada','Jornada del encuentro','number']
-  ]) ficha.append(dato(informe,clave,titulo,tipo,()=>{
+  ]) {
+    if (informe.equipoId && !soloVista && ['equipo','liga','temporada'].includes(clave)) {
+      const fijo=control(titulo,informe[clave],()=>{});
+      fijo.querySelector('input').readOnly=true;
+      ficha.append(fijo);
+      continue;
+    }
+    ficha.append(dato(informe,clave,titulo,tipo,()=>{
     actualizar();
     if (clave === 'equipo') { refrescarPartidos(); opcionesRival(); }
     if (clave === 'liga' || clave === 'temporada') consultarLiga();
   }));
+  }
   ficha.append(nodo('p','contexto','Formación prevista · '+informe.prevista.sistema));
   return ficha;
 }
@@ -327,7 +351,13 @@ function plantillaRival() {
   const lista = nodo('div','plantilla');
   for(const j of informe.plantilla) {
     const fila = nodo('div','jugador');
-    fila.append(nodo('b','numero',j.dorsal),nodo('strong','',j.nombre),nodo('small','',j.posicion+' · '+j.pie));
+    if(j.foto){
+      const foto=nodo('img','foto-rival');
+      foto.src=j.foto;
+      foto.alt='';
+      fila.append(foto);
+    }
+    fila.append(nodo('b','numero',j.dorsal ?? '–'),nodo('strong','',j.completo||j.nombre),nodo('small','',[j.posicion,j.pie].filter(Boolean).join(' · ')));
     lista.append(fila);
   }
   panel.append(lista);
@@ -339,7 +369,8 @@ function contextoDeportivo() {
   panel.append(dato(informe,'comentariosPartidos','Comentarios asociados a los últimos partidos','textarea'),nodo('h3','','Bajas seleccionadas'));
   const opciones = nodo('div','bajas');
   for (const j of informe.plantilla) {
-    const seleccionado = informe.bajas.includes(j.dorsal);
+    const id=identidad(j);
+    const seleccionado = informe.bajas.includes(id);
     if (soloVista && !seleccionado) continue;
     const opcion = nodo(soloVista?'span':'label','opcion');
     if (!soloVista) {
@@ -347,12 +378,12 @@ function contextoDeportivo() {
       casilla.type='checkbox';
       casilla.checked=seleccionado;
       casilla.onchange=()=>{
-        if (casilla.checked) informe.bajas.push(j.dorsal);
-        else informe.bajas=informe.bajas.filter(d=>d!==j.dorsal);
+        if (casilla.checked) informe.bajas.push(id);
+        else informe.bajas=informe.bajas.filter(d=>d!==id);
       };
       opcion.append(casilla);
     }
-    opcion.append(j.dorsal+' · '+j.nombre);
+    opcion.append(etiquetaJugador(j));
     opciones.append(opcion);
   }
   if (!opciones.childElementCount) opciones.append('Sin bajas seleccionadas');

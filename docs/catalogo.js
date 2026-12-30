@@ -13,7 +13,7 @@ const campos = [
   [['estadio','Estadio'],['superficie','Superficie','select'],['largo','Largo (m)','number'],['ancho','Ancho (m)','number']],
   [['nombre_deportivo','Nombre deportivo'],['anio_nacimiento','Año de nacimiento','number'],['lugar_nacimiento','Lugar de nacimiento'],['pie_dominante','Pie dominante','select'],['posicion_especifica','Posición específica'],['secundarias','Posiciones secundarias'],['dorsal','Dorsal','number'],['posicion_principal','Posición principal (obligatoria)','select'],['procedencia','Equipo de procedencia']]
 ];
-const posiciones = {POR:'Portero',LT:'Lateral',CT:'Central',MC:'Mediocentro',EXT:'Extremo',DC:'Delantero'};
+import {posiciones} from './posiciones.js';
 const pies = {Derecho:'Derecho',Izquierdo:'Izquierdo',Ambidiestro:'Ambidiestro'};
 function fechas(nombre) {
   const m = /^([1-9]\d{3})(?:\s*[/\-]\s*(\d{2}|\d{4}))?$/.exec(nombre.trim());

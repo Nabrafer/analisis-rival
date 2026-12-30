@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Análisis de rival · Informe editable</title>
-<link rel="stylesheet" href="./estilos.css?v=11">
+<link rel="stylesheet" href="./estilos.css?v=15">
 <link rel="stylesheet" href="./catalogo.css?v=11">
 <script defer src="./vendor/supabase.js"></script></head>
 <body>
@@ -14,7 +14,7 @@
   <button id="pdf" disabled>Exportar PDF</button>
   <button id="abrir-catalogo">Base de datos</button>
   <button id="salir">Cerrar sesión</button>
-  <span class="demo">Informe de prueba · Los cambios del informe no se guardan. La base de datos sí es compartida.</span>
+  <span class="demo">Borrador local · El informe se pierde al recargar o cerrar. El catálogo de jugadores es compartido.</span>
 </div></header>
 <dialog id="catalogo" aria-labelledby="titulo-catalogo">
   <div class="fila"><h2 id="titulo-catalogo">Base de datos deportiva</h2><button id="volver-informe">Volver al informe</button></div>
@@ -42,7 +42,19 @@
   </details>
   <output role="status"></output><a id="resultado-pdf" hidden></a>
 </dialog>
+<section id="elegir-rival" aria-label="Nuevo informe desde la base de datos">
+  <div class="panel">
+    <h2>Nuevo informe desde la base de datos</h2>
+    <form>
+      <label class="control"><span>Temporada del informe</span><select name="temporada" required></select></label>
+      <label class="control"><span>Competición del informe</span><select name="liga" required></select></label>
+      <label class="control"><span>Equipo que vas a analizar</span><select name="rival" required></select></label>
+      <button type="submit" disabled>Cargar plantilla</button>
+    </form>
+    <p role="status">Consultando las competiciones…</p>
+  </div>
+</section>
 <main id="app"></main><p id="status" role="status" class="sr"></p>
 </div>
-<script type="module" src="./sesion-informe.js?v=5"></script>
+<script type="module" src="./sesion-informe.js?v=15"></script>
 </body></html>

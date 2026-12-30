@@ -1,3 +1,5 @@
+import { identidad } from '../modelo.js';
+let anterior;
 const secciones = {
   portada:'Portada', resumen:'Datos y resumen', plantilla:'Plantilla rival',
   partidos:'Partidos analizados', contexto:'Contexto y bajas', once:'Posible once rival',
@@ -16,6 +18,7 @@ export function prepararPDF(informe) {
   const aviso = dialogo.querySelector('output');
   const nombre = dialogo.querySelector('#nombre-pdf');
   const todas = Object.keys(secciones);
+  dialogo.querySelectorAll('fieldset label').forEach(e=>e.remove());
   for (const [clave,texto] of Object.entries(secciones)) {
     const etiqueta = document.createElement('label');
     const entrada = document.createElement('input');
@@ -25,15 +28,19 @@ export function prepararPDF(informe) {
     etiqueta.append(entrada,texto);
     dialogo.querySelector('fieldset').append(etiqueta);
   }
-  let anterior, modulo;
+  if(anterior)URL.revokeObjectURL(anterior);
+  anterior=null;
+  dialogo.querySelectorAll('#fotos-pdf label').forEach(e=>e.remove());
+  for(const input of dialogo.querySelectorAll('input[type=file]'))input.value='';
+  let modulo;
   const recursos = {};
   for (const j of informe.plantilla) {
     const fila=document.createElement('label');
     const entrada=document.createElement('input');
-    entrada.id='foto-'+j.dorsal;
+    entrada.id='foto-'+identidad(j);
     entrada.type='file';
     entrada.accept='image/jpeg,image/webp,image/png';
-    fila.append(j.dorsal+' · '+j.nombre,entrada);
+    fila.append((j.dorsal??'S/D')+' · '+(j.completo||j.nombre),entrada);
     dialogo.querySelector('#fotos-pdf').append(fila);
   }
   dialogo.querySelector('#ajustes').onclick = () => {
@@ -63,7 +70,7 @@ export function prepararPDF(informe) {
     const enlace=dialogo.querySelector('#resultado-pdf');
     enlace.hidden=true;
     try {
-      modulo ??= await import('./pdf.js');
+      modulo ??= await import('./pdf.js?v=15');
       for(const input of dialogo.querySelectorAll('input[type=file]')) {
         const archivo=input.files[0];
         if(archivo) recursos[input.id]=URL.createObjectURL(archivo);

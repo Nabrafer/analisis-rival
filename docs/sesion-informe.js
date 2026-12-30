@@ -34,7 +34,7 @@ async function verificar() {
     rolActual = perfil.rol;
     if (primeraCarga) {
       iniciarCatalogo(api.deporte, () => rolActual);
-      (await import('./app.js?v=3')).iniciar(api);
+      (await import('./app.js?v=15')).iniciar(api,perfil.nombre);
     }
   } catch {
     if (turno !== revision) return;

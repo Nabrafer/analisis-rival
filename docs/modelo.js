@@ -32,9 +32,12 @@ export function ajustarPosicion(puesto, x, y) {
   puesto.y = Math.min(88, Math.max(12, y));
 }
 
+// El borrador de ejemplo anterior solo identificaba a sus jugadores por dorsal.
+export const identidad = jugador => jugador?.id ?? jugador?.dorsal;
+
 export function asignarJugador(campo, indice, jugador) {
   if (jugador) {
-    const previo = campo.puestos.findIndex(puesto => puesto.jugador?.dorsal === jugador.dorsal);
+    const previo = campo.puestos.findIndex(puesto => puesto.jugador && identidad(puesto.jugador) === identidad(jugador));
     if (previo >= 0 && previo !== indice) campo.puestos[previo].jugador = campo.puestos[indice].jugador;
   }
   campo.puestos[indice].jugador = jugador ? {...jugador} : null;

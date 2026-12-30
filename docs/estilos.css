@@ -83,6 +83,19 @@ button.ficha:active{cursor:grabbing;z-index:3}
 .ficha.activa{z-index:2}
 .dorsal{font-size:clamp(.65rem,2cqw,.95rem);font-weight:800;background:#f5fbf6;color:#123327;display:grid;place-items:center;width:clamp(21px,4.2cqw,32px);aspect-ratio:1;border-radius:100%;border:1px solid #b2d8c0}
 .activa .dorsal{background:#ffe5a0;border-color:#ffe5a0;box-shadow:0 0 0 2px #122c27}
+#elegir-rival{max-width:1280px;margin:1.2rem auto 0;padding:0 1.6rem}
+#elegir-rival form{display:grid;grid-template-columns:1fr 1.4fr 2fr auto;align-items:end;gap:.7rem;margin-top:.7rem}
+#elegir-rival button{background:var(--verde);color:white;min-height:43px}
+#elegir-rival button:disabled{opacity:.55;cursor:default}
+#elegir-rival p{color:var(--muted);font-size:.88rem;margin:.75rem 0 0}
+.foto-rival{width:42px;height:42px;object-fit:cover;border-radius:50%}
+.dorsal.con-foto{display:block;position:relative;width:clamp(28px,6cqw,46px);border:0}
+.con-foto img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:2px solid white;pointer-events:none}
+.con-foto b{position:absolute;bottom:0;right:-.28em;min-width:1.6em;line-height:1.55;background:white;border-radius:1em;font-size:clamp(.6rem,1.6cqw,.78rem)}
+.activa .con-foto img{border-color:#ffcf61}
+#app .jugador strong{overflow-wrap:anywhere;min-width:0}
+@media(max-width:900px){#elegir-rival form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#elegir-rival{padding:0 1rem}#elegir-rival form{grid-template-columns:minmax(0,1fr)}}
 .apellido{font-size:clamp(.59rem,1.65cqw,.79rem);font-weight:630;line-height:1.2;padding:1px 3px;border-radius:3px;background:#142c24;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nota{font-size:.82rem;color:var(--muted);margin:0}
 main>.nota{margin-top:.9rem}

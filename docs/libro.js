@@ -34,7 +34,7 @@ export async function exportar(catalogo,jugadores,seleccion,nivel) {
     'Importación de plantillas',
     '1. Escribe una temporada como 2025/26. Usa los mismos nombres de liga y equipo en todas las hojas.',
     '2. Para un equipo existente basta con rellenar Jugadores. Para otros equipos añade las filas de sus hojas.',
-    '3. Introduce una fila por jugador con temporada, liga, equipo, nombre completo y posición principal.',
+    '3. Añade temporada, liga, equipo, nombre completo y posición principal. Usa SC si aún no la conoces.',
     '4. Deja vacío el dorsal desconocido. Introduce el año con cuatro cifras. Separa las secundarias con comas.',
     '5. Usa los códigos de Listas o escribe un texto personalizado en Específica.',
     '6. Conserva el ID al editar. Deja el ID vacío para un alta. Una celda vacía conserva el dato anterior.',

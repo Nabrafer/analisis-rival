@@ -6,7 +6,8 @@ export const roles = {
   MCD:'Mediocentro defensivo', MC:'Mediocentro', VD:'Volante derecho', VI:'Volante izquierdo',
   MP:'Mediapunta', ED:'Extremo derecho', EI:'Extremo izquierdo', DC:'Delantero centro'
 };
-export const principales = ['POR','LT','CT','MC','EXT','DC'];
+import {principales, posiciones} from './posiciones.js';
+export {principales};
 export const personales = ['nombre_deportivo','anio_nacimiento','lugar_nacimiento','pie_dominante','posicion_especifica','secundarias'];
 export const edad = anio => anio ? anio+' · cumple '+(new Date().getFullYear()-anio)+' años en '+new Date().getFullYear() : '—';
 
@@ -91,7 +92,7 @@ export function tabla(tarjeta,filas,api,abrir) {
   filtro.type='search';
   const pos=el(el(barra,'label','Posición'),'select');
   pos.add(new Option('Todas',''));
-  for(const p of principales) pos.add(new Option(p,p));
+  for(const p of principales) pos.add(new Option(p==='SC'?'SC · Sin clasificar':p,p));
   const orden=el(el(barra,'label','Ordenar por'),'select');
   for(const v of ['Posición','Dorsal ↑','Dorsal ↓','Nombre']) orden.add(new Option(v,v));
   const contenedor=el(tarjeta,'div','','tabla-scroll');
@@ -109,7 +110,9 @@ export function tabla(tarjeta,filas,api,abrir) {
     ver.type='button';
     ver.title='Ver ficha de '+j.nombre;
     el(tr,'td',j.anio_nacimiento||'—').title=edad(j.anio_nacimiento);
-    el(tr,'td',f.posicion_principal);
+    const principal=el(tr,'td',f.posicion_principal);
+    principal.title=posiciones[f.posicion_principal]||'';
+    if(f.posicion_principal==='SC')principal.classList.add('sin-clasificar');
     el(tr,'td',j.posicion_especifica||'—');
     el(tr,'td',j.pie_dominante||'—');
     tr.onclick=()=>abrir({...f,...j,inscripcionId:f.id});

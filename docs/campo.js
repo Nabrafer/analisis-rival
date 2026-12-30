@@ -18,7 +18,17 @@ export function dibujarCampo(campo, editable = false, seleccionar = () => {}) {
     const ficha = nodo(editable ? 'button' : 'span','ficha');
     if (editable) ficha.type = 'button';
     ficha.dataset.puesto = i;
-    ficha.append(nodo('span','dorsal',puesto.jugador?.dorsal ?? '+'));
+    const j = puesto.jugador;
+    const dorsal = nodo('span','dorsal',j ? (j.dorsal ?? '–') : '+');
+    if (j?.foto) {
+      const foto = nodo('img');
+      foto.src = j.foto;
+      foto.alt = '';
+      foto.draggable = false;
+      dorsal.classList.add('con-foto');
+      dorsal.replaceChildren(foto,nodo('b','',j.dorsal??'–'));
+    }
+    ficha.append(dorsal);
     ficha.append(nodo('span','apellido',puesto.jugador?.nombre ?? 'Vacante'));
     ficha.setAttribute('aria-label', 'Puesto ' + (i+1) + ', ' + (puesto.jugador?.nombre ?? 'vacante'));
     function pintar() {
