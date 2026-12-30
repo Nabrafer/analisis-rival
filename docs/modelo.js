@@ -46,3 +46,9 @@ export function asignarJugador(campo, indice, jugador) {
 export function duplicarCampo(campo) {
   return {...structuredClone(campo), id:crearId(), nombre:campo.nombre + ' (copia)'};
 }
+
+export function copiarAlineacion(destino, origen) {
+  destino.sistema = origen.sistema;
+  destino.direccion = origen.direccion;
+  destino.puestos = structuredClone(origen.puestos);
+}

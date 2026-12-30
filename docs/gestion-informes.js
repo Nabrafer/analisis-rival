@@ -1,8 +1,10 @@
 import { cargarFotos } from './rival.js';
+import { adjuntos, prepararAdjuntos, tratandoAdjuntos, tratarImagen } from './adjuntos-informe.js';
 
 // Las URL blob solo son válidas en la pestaña que las creó.
 export function instantanea(informe) {
-  return JSON.parse(JSON.stringify(informe,(clave,valor)=>clave==='foto'?undefined:valor));
+  return JSON.parse(JSON.stringify(informe,(clave,valor)=>
+    ['foto','src','archivo'].includes(clave)?undefined:valor));
 }
 
 export function gestionarInformes(api,cuenta,actual,mostrar) {
@@ -17,7 +19,7 @@ export function gestionarInformes(api,cuenta,actual,mostrar) {
   const editor=document.querySelector('#app');
   const selector=document.querySelector('#elegir-rival');
   const firma=i=>JSON.stringify(instantanea(i));
-  let registro=null,ultima=firma(actual()),filas=[],ocupado=false;
+  let registro=null,ultima=firma(actual()),filas=[],ocupado=false,rutasGuardadas=[];
   const editable=()=>!registro||registro.autor_id===cuenta().id||cuenta().rol==='administrador';
   const descartar=accion=>firma(actual())===ultima||confirm('¿Quieres '+accion+'? Se perderán los cambios sin guardar.');
   window.addEventListener('beforeunload',event=>{
@@ -35,11 +37,16 @@ export function gestionarInformes(api,cuenta,actual,mostrar) {
   }
   function adoptar(fila=null) {
     registro=fila;
+    rutasGuardadas=adjuntos(actual()).map(imagen=>imagen.ruta).filter(Boolean);
     ultima=firma(actual());
     estadoGuardado();
   }
   guardar.onclick=async()=>{
     if(ocupado||!editable())return;
+    if(tratandoAdjuntos(actual())){
+      estado.textContent='Espera a que termine el tratamiento de las imágenes.';
+      return;
+    }
     const informe=instantanea(actual());
     const jornada=Number(informe.jornada),titulo=informe.titulo.trim();
     if(!titulo||!Number.isSafeInteger(jornada)||jornada<1||jornada>2147483647){
@@ -59,19 +66,56 @@ export function gestionarInformes(api,cuenta,actual,mostrar) {
     const anteriores=controles.map(c=>c.disabled);
     controles.forEach(c=>c.disabled=true);
     estado.textContent='Guardando en Supabase…';
+    const subidas=[];
+    let guardandoFila=false;
+    async function limpiar(rutas) {
+      if(!rutas.length)return true;
+      try { await api.informes.quitarImagenes(rutas); return true; }
+      catch { return false; }
+    }
     try {
+      const imagenes=adjuntos(actual());
+      const referencias=adjuntos(informe);
+      const id=registro?.id || (imagenes.length?crypto.randomUUID():null);
+      for (const [indice,imagen] of imagenes.entries()) {
+        if(imagen.ruta)continue;
+        const archivo=imagen.archivo ?? await tratarImagen(await (await fetch(imagen.src)).blob());
+        const extension=archivo.type==='image/webp'?'webp':'png';
+        const ruta=[id,cuenta().id,crypto.randomUUID()+'.'+extension].join('/');
+        await api.informes.subirImagen(ruta,archivo);
+        subidas.push({imagen,ruta});
+        referencias[indice].ruta=ruta;
+      }
+      guardandoFila=true;
       const fila=await api.informes.guardar({
-        equipo_id:informe.equipoId,jornada,titulo,contenido:informe,version_formato:1
+        ...(!registro&&id?{id}:{}),equipo_id:informe.equipoId,jornada,titulo,contenido:informe,
+        version_formato:imagenes.length?2:1
       },registro);
-      if(!fila){estado.textContent='El informe ha cambiado en otro dispositivo. Tu borrador sigue abierto. Abre la versión guardada para consultar los cambios.';return}
+      if(!fila){
+        await limpiar(subidas.map(({ruta})=>ruta));
+        estado.textContent='El informe ha cambiado en otro dispositivo. Tu borrador sigue abierto. Abre la versión guardada para consultar los cambios.';
+        return;
+      }
+      for (const {imagen,ruta} of subidas) {
+        imagen.ruta=ruta;
+        delete imagen.archivo;
+      }
+      const anteriores=rutasGuardadas;
       registro=fila;
+      rutasGuardadas=referencias.map(imagen=>imagen.ruta);
       ultima=firma(actual());
       guardar.textContent='Guardar cambios';
       estado.textContent='Guardado en Supabase · '+new Date(fila.updated_at).toLocaleString('es');
+      if(!await limpiar(anteriores.filter(ruta=>!rutasGuardadas.includes(ruta)))) {
+        estado.textContent+=' Quedaron archivos retirados pendientes de limpieza.';
+      }
     } catch(error) {
+      // Si falla la respuesta del guardado, la fila podría haberse confirmado en Supabase.
+      if(!guardandoFila||error.code==='23505')await limpiar(subidas.map(({ruta})=>ruta));
       estado.textContent=error.code==='23505'
         ?'Ya hay un informe con ese título para el mismo equipo y jornada. Escribe otro nombre.'
-        :'No se pudo guardar en Supabase. El borrador sigue abierto.';
+        :guardandoFila?'No se pudo confirmar el guardado en Supabase. El borrador sigue abierto.'
+          :'No se pudieron guardar las imágenes. Comprueba el almacenamiento de adjuntos y vuelve a intentarlo.';
     } finally {
       ocupado=false;
       editor.inert=selector.inert=false;
@@ -106,8 +150,16 @@ export function gestionarInformes(api,cuenta,actual,mostrar) {
     try {
       const fila=await api.informes.abrir(id);
       const informe=fila.contenido;
-      if(fila.version_formato!==1||!informe.equipoId||!Array.isArray(informe.partidos))throw Error();
+      if(![1,2].includes(fila.version_formato)||!informe.equipoId||!Array.isArray(informe.partidos))throw Error();
+      prepararAdjuntos(informe);
       const fallos=await cargarFotos(api.deporte,informe.plantilla);
+      const erroresAdjuntos=await Promise.all(adjuntos(informe).filter(imagen=>imagen.ruta).map(async imagen=>{
+        try {
+          if(!imagen.ruta.startsWith(fila.id+'/'))return 1;
+          imagen.src=URL.createObjectURL(await api.informes.descargarImagen(imagen.ruta));
+          return 0;
+        } catch { return 1; }
+      }));
       const jugadores=new Map(informe.plantilla.map(j=>[j.id,j]));
       for(const campo of [informe.prevista,...informe.partidos.flatMap(p=>p.campos)]){
         for(const puesto of campo.puestos){
@@ -121,6 +173,7 @@ export function gestionarInformes(api,cuenta,actual,mostrar) {
       ocupado=false;
       adoptar(fila);
       if(fallos)estado.textContent+=' Hay '+fallos+' fotos históricas que no se pudieron descargar.';
+      if(erroresAdjuntos.includes(1))estado.textContent+=' Hay imágenes del informe que no se pudieron descargar.';
       dialogo.close();
     }catch{
       aviso.textContent='No se pudo abrir el informe. Comprueba la conexión o vuelve a intentarlo.';

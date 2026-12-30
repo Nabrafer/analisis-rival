@@ -17,7 +17,7 @@ export function nuevoInforme(base,temporada,liga,equipo,analista,filas) {
   })).sort((a,b)=>principales.indexOf(a.posicion)-principales.indexOf(b.posicion)
     || (a.dorsal??Infinity)-(b.dorsal??Infinity) || a.nombre.localeCompare(b.nombre,'es'));
   return {
-    equipoId:equipo.id, equipo:equipo.nombre, liga:liga.nombre, temporada:temporada.nombre,
+    equipoId:equipo.id, equipo:equipo.nombre, liga:liga.nombre, temporada:temporada.nombre, temporadaId:temporada.id,
     titulo:'Informe de rival · '+equipo.nombre, analista, plantilla,
     club:'',jornada:'',fecha:'',fechaPartido:'',contexto:'',resumen:'',notasEquipo:'',
     comentariosPartidos:'',bajas:[],motivos:'',generales:'',
@@ -53,10 +53,21 @@ export async function cargarFotos(api,plantilla) {
   return errores;
 }
 
-export function conectarRival(api,analista,base,mostrar,puedeDescartar) {
+export function clubesDe(temporada) {
+  return (temporada?.ligas||[]).flatMap(liga=>liga.equipos.map(equipo=>({...equipo,liga})))
+    .sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')||a.liga.nombre.localeCompare(b.liga.nombre,'es'));
+}
+
+export function elegirClub(informe, equipo) {
+  informe.club = equipo?.nombre || '';
+  informe.clubId = equipo?.id || null;
+  informe.escudoPropio = equipo?.escudo_path || null;
+}
+
+export function conectarRival(api,analista,base,mostrar,puedeDescartar,cuenta,actualizarCatalogo) {
   const panel=document.querySelector('#elegir-rival');
   const form=panel.querySelector('form');
-  const {temporada,liga,rival}=form.elements;
+  const {temporada,club,liga,rival}=form.elements;
   const boton=form.querySelector('button'),estado=panel.querySelector('p');
   const editor=document.querySelector('#app');
   let temporadas=[],ocupado=false;
@@ -66,6 +77,13 @@ export function conectarRival(api,analista,base,mostrar,puedeDescartar) {
   const seleccion=()=>temporadas.find(t=>t.id===temporada.value);
   const competicion=()=>seleccion()?.ligas.find(l=>l.id===liga.value);
   const ordenar=lista=>[...lista].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  const claveClub='ultimo-club-propio:'+cuenta().id;
+  let preferencia=null;
+  try { preferencia=JSON.parse(localStorage.getItem(claveClub)); } catch {}
+  function recordarClub(equipo) {
+    preferencia=equipo?{id:equipo.id,nombre:equipo.nombre,liga:equipo.liga.nombre}:null;
+    try { localStorage.setItem(claveClub,JSON.stringify(preferencia)); } catch {}
+  }
   function opciones(control,lista,rotulo){
     control.replaceChildren();
     if(rotulo||!lista.length)control.add(new Option(lista.length?rotulo:'Sin registros',''));
@@ -78,15 +96,24 @@ export function conectarRival(api,analista,base,mostrar,puedeDescartar) {
   }
   rival.onchange=actualizar;
   liga.onchange=()=>{
-    opciones(rival,ordenar(competicion()?.equipos||[]),'Selecciona un equipo');
+    opciones(rival,ordenar(competicion()?.equipos||[]).filter(e=>e.id!==club.value),'Selecciona un equipo');
     actualizar();
   };
+  club.onchange=()=>{
+    const equipo=clubesDe(seleccion()).find(e=>e.id===club.value);
+    recordarClub(equipo);
+    if(equipo)liga.value=equipo.liga.id;
+    liga.onchange();
+  };
   temporada.onchange=()=>{
+    const clubes=clubesDe(seleccion());
+    opciones(club,clubes.map(e=>({id:e.id,nombre:e.nombre+' · '+e.liga.nombre})),'Selecciona el club propio');
     opciones(liga,ordenar(seleccion()?.ligas||[]));
-    if(temporada.selectedOptions[0]?.text==='2026/27'){
-      const primera=seleccion().ligas.find(l=>l.nombre==='1ª Asturfútbol');
-      if(primera)liga.value=primera.id;
-    }
+    const coincidencias=clubes.filter(e=>e.nombre===preferencia?.nombre&&e.liga.nombre===preferencia?.liga);
+    const recordado=clubes.find(e=>e.id===preferencia?.id)||(coincidencias.length===1?coincidencias[0]:null);
+    club.value=recordado?.id||'';
+    const primera=seleccion()?.ligas.find(l=>l.nombre==='1ª Asturfútbol');
+    if(recordado||primera)liga.value=recordado?.liga.id||primera.id;
     liga.onchange();
   };
   async function leer(){
@@ -98,6 +125,7 @@ export function conectarRival(api,analista,base,mostrar,puedeDescartar) {
       if(inicial)temporada.value=inicial.id;
       boton.textContent='Cargar plantilla';
       temporada.onchange();
+      actualizarCatalogo(temporadas);
     }catch{
       estado.textContent='No se pudo consultar la base de datos. Comprueba tu conexión.';
       boton.textContent='Reintentar';
@@ -109,6 +137,7 @@ export function conectarRival(api,analista,base,mostrar,puedeDescartar) {
     if(ocupado)return;
     if(!temporadas.length)return leer();
     const t=seleccion(),l=competicion(),e=l?.equipos.find(x=>x.id===rival.value);
+    const propio=clubesDe(t).find(x=>x.id===club.value);
     if(!e)return;
     if(!puedeDescartar('iniciar un informe de '+e.nombre))return;
     ocupado=true;
@@ -120,13 +149,17 @@ export function conectarRival(api,analista,base,mostrar,puedeDescartar) {
     estado.textContent='Cargando la plantilla de '+e.nombre+'…';
     try {
       const filas=await api.plantilla(e.id);
-      if(!filas.length){estado.textContent='Este equipo no tiene jugadores inscritos. Se conserva el borrador actual.';return}
       const nuevo=nuevoInforme(plantillaBase,t,l,e,analista,filas);
+      elegirClub(nuevo,propio);
+      nuevo.escudoRival=e.escudo_path||null;
+      nuevo.competicion=propio&&propio.liga.id!==l.id
+        ?{id:'',nombre:'',logo:null}
+        :{id:l.id,nombre:l.nombre,logo:l.logo_path||null};
       estado.textContent='Cargando fotografías de '+e.nombre+'…';
       const errores=await cargarFotos(api,nuevo.plantilla);
       mostrar(nuevo,ordenar(l.equipos).map(x=>x.nombre));
       cargado=true;
-      estado.textContent=e.nombre+' · '+filas.length+' jugadores · '+nuevo.plantilla.filter(j=>j.foto).length+' fotos. Selecciona un puesto en el campo y elige un jugador.'+
+      estado.textContent=e.nombre+' · '+filas.length+' jugadores · '+nuevo.plantilla.filter(j=>j.foto).length+' fotos.'+
         (errores?' No se pudieron descargar '+errores+' fotos.':'');
     } catch {
       estado.textContent='No se pudo cargar la plantilla. Comprueba la conexión e inténtalo de nuevo.';
@@ -137,4 +170,17 @@ export function conectarRival(api,analista,base,mostrar,puedeDescartar) {
     }
   };
   leer();
+  return {
+    recordarClub(equipo){
+      recordarClub(equipo);
+      const rivalAnterior=rival.value,ligaAnterior=liga.value;
+      temporada.onchange();
+      if([...liga.options].some(o=>o.value===ligaAnterior)&&rivalAnterior){
+        liga.value=ligaAnterior;
+        liga.onchange();
+        if([...rival.options].some(o=>o.value===rivalAnterior))rival.value=rivalAnterior;
+        actualizar();
+      }
+    }
+  };
 }

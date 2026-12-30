@@ -1,4 +1,5 @@
 import { identidad } from '../modelo.js';
+import { tratandoAdjuntos } from '../adjuntos-informe.js';
 let anterior;
 const secciones = {
   portada:'Portada', resumen:'Datos y resumen', plantilla:'Plantilla rival',
@@ -12,7 +13,7 @@ export function nombreArchivo(i) {
   return [limpio(i.temporada)||'Temporada','J'+limpio(i.jornada),limpio(i.equipo)||'Rival'].join('_')+'.pdf';
 }
 
-export function prepararPDF(informe) {
+export function prepararPDF(informe, descargarImagen, rutasEmblemas = () => ({})) {
   const boton = document.querySelector('#pdf');
   const dialogo = document.querySelector('#pdf-opciones');
   const aviso = dialogo.querySelector('output');
@@ -60,6 +61,7 @@ export function prepararPDF(informe) {
   };
   dialogo.querySelector('#cerrar-pdf').onclick=()=>dialogo.close();
   async function generar(rapido,visualizar) {
+    if(tratandoAdjuntos(informe)) { aviso.textContent='Espera a que termine el tratamiento de las imágenes.'; return; }
     const elegidos=rapido?todas:[...dialogo.querySelectorAll('fieldset input:checked')].map(e=>e.value);
     if(!elegidos.length) { aviso.textContent='Selecciona al menos un apartado.'; return; }
     const nombreFinal=rapido?nombreArchivo(informe):(nombre.value.trim().replace(/[\\/:*?"<>|]/g,'-').replace(/\.pdf$/i,'')||'Informe')+'.pdf';
@@ -70,7 +72,13 @@ export function prepararPDF(informe) {
     const enlace=dialogo.querySelector('#resultado-pdf');
     enlace.hidden=true;
     try {
-      modulo ??= await import('./pdf.js?v=15');
+      modulo ??= await import('./pdf.js?v=18');
+      const fallos=[];
+      await Promise.all(Object.entries(rutasEmblemas()).map(async ([id,ruta])=>{
+        if(!ruta||dialogo.querySelector('#'+id).files.length)return;
+        try { recursos[id]=URL.createObjectURL(await descargarImagen(ruta)); }
+        catch { fallos.push(id); }
+      }));
       for(const input of dialogo.querySelectorAll('input[type=file]')) {
         const archivo=input.files[0];
         if(archivo) recursos[input.id]=URL.createObjectURL(archivo);
@@ -85,6 +93,7 @@ export function prepararPDF(informe) {
       if(destino) destino.location.replace(anterior);
       else if(!visualizar) enlace.click();
       aviso.textContent=visualizar&&!destino?'El navegador bloqueó la vista previa. Puedes descargar el archivo.':'PDF preparado.';
+      if(fallos.length)aviso.textContent+=' No se pudieron descargar '+fallos.length+' emblemas del catálogo.';
     } catch (error) {
       destino?.close();
       aviso.textContent=error.message || 'No se pudo preparar el PDF.';

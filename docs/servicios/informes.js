@@ -1,11 +1,15 @@
 export function servicioInformes(db) {
   const cabecera='id,equipo_id,jornada,titulo,autor_id,updated_at,version_formato';
+  const adjuntos = db.storage.from('adjuntos-informes');
   async function leer(consulta) {
     const {data,error}=await consulta;
     if(error) throw error;
     return data;
   }
   return {
+    subirImagen: (ruta, archivo) => leer(adjuntos.upload(ruta, archivo, {contentType:archivo.type,upsert:false})),
+    descargarImagen: ruta => leer(adjuntos.download(ruta)),
+    quitarImagenes: rutas => leer(adjuntos.remove(rutas)),
     listar: async () => {
       const lista=[];
       for(let inicio=0;;inicio+=200){

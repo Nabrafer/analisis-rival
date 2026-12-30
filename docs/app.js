@@ -1,9 +1,10 @@
 import { cargarInforme } from './datos.js?v=3';
-import { prepararPDF } from './exportacion/interfaz.js?v=15';
-import { conectarRival } from './rival.js';
+import { prepararPDF } from './exportacion/interfaz.js?v=18';
+import { clubesDe, conectarRival, elegirClub } from './rival.js';
 import { identidad } from './modelo.js';
-import { gestionarInformes } from './gestion-informes.js';
-import { formaciones, crearId, crearCampograma, cambiarSistema, restablecerPuesto, asignarJugador, duplicarCampo } from './modelo.js';
+import { gestionarInformes } from './gestion-informes.js?v=17';
+import { editorAdjuntos, liberarAdjuntos, prepararAdjuntos } from './adjuntos-informe.js';
+import { formaciones, crearId, crearCampograma, cambiarSistema, restablecerPuesto, asignarJugador, duplicarCampo, copiarAlineacion } from './modelo.js';
 import { nodo, dibujarCampo } from './campo.js';
 
 const app = document.querySelector('#app');
@@ -11,6 +12,7 @@ const editar = document.querySelector('#edit');
 const previsualizar = document.querySelector('#preview');
 let informe, soloVista = false, soloLectura = false, partidoId, campoId, puestoActivo = 0;
 let api, ejemplo, equipos = [], consulta = 0, temporizador;
+let catalogo = [], nuevoInforme;
 const normalizar = texto => texto.trim().toLocaleLowerCase('es');
 function nombrePartido(partido) {
   const equipo = informe.equipo.trim() || 'Equipo analizado';
@@ -94,6 +96,45 @@ function activar(partido, campo = partido.campos[0]) {
   puestoActivo = 0;
 }
 
+function opcionesCampogramas(partidos) {
+  return partidos.flatMap(partido=>partido.campos.map((campo,indice)=>({
+    campo, etiqueta:nombrePartido(partido)+' · '+(campo.nombre || 'Campograma '+(indice+1))+' ('+(indice+1)+')'
+  })));
+}
+
+function anadirPartido(origen) {
+  const campo=crearCampograma({nombre:'Once inicial'});
+  if(origen)copiarAlineacion(campo,origen);
+  const partido={id:crearId(),rival:'',tipo:'Liga',fecha:'',jornada:'',localia:'Local',
+    resultado:'',notas:'',campos:[campo]};
+  informe.partidos.push(partido);
+  activar(partido);
+  render();
+}
+
+function elegirInicioPartido() {
+  const anterior=informe.partidos.at(-1);
+  const opciones=opcionesCampogramas(anterior?[anterior]:[]);
+  if(!opciones.length){anadirPartido();return;}
+  const dialogo=nodo('dialog','inicio-partido');
+  const titulo=nodo('h2','','Nuevo partido analizado');
+  titulo.id='titulo-inicio-partido';
+  dialogo.setAttribute('aria-labelledby',titulo.id);
+  let origen=opciones[0].campo;
+  const lista=selector('Campograma inicial',[...opciones.map(({campo,etiqueta})=>[campo.id,etiqueta]),
+    ['','Empezar en blanco']],origen.id,id=>{origen=opciones.find(({campo})=>campo.id===id)?.campo;});
+  const acciones=nodo('div','camp-actions');
+  acciones.append(boton('Crear partido',()=>{
+    dialogo.close();
+    anadirPartido(origen);
+    app.querySelector('.partido-editor summary')?.focus();
+  }),boton('Cancelar',()=>dialogo.close(),'outline'));
+  dialogo.append(titulo,lista,acciones);
+  dialogo.addEventListener('close',()=>dialogo.remove(),{once:true});
+  document.body.append(dialogo);
+  dialogo.showModal();
+}
+
 function render() {
   document.querySelector('#elegir-rival').hidden = soloVista && !soloLectura;
   editar.setAttribute('aria-pressed', String(!soloVista));
@@ -133,12 +174,7 @@ function mostrarEditor(cabecera) {
       nodo('small','', ['Jornada '+(partido.jornada || '—'),partido.localia,partido.resultado].filter(Boolean).join(' · ')));
     lista.append(enlace);
   }
-  lateral.append(lista, boton('Añadir partido',()=>{
-    const partido = {id:crearId(),rival:'',tipo:'Liga',fecha:'',jornada:'',localia:'Local',resultado:'',notas:'',campos:[]};
-    informe.partidos.push(partido);
-    activar(partido);
-    render();
-  },'outline'));
+  lateral.append(lista, boton('Añadir partido',elegirInicioPartido,'outline'));
   const partido = informe.partidos.find(item => item.id === partidoId);
   espacio.append(lateral);
   if (partido) espacio.append(editarPartido(partido));
@@ -281,7 +317,8 @@ export async function iniciar(servicio, analista, cuenta) {
   try {
     api = servicio;
     informe = await cargarInforme();
-    prepararPDF(informe);
+    prepararAdjuntos(informe);
+    configurarExportacion();
     ejemplo = {liga:informe.liga, temporada:informe.temporada,
       equipos:[...new Set([informe.club,informe.equipo,...informe.partidos.filter(p=>p.tipo==='Liga').map(p=>p.rival)])].sort()};
     consultarLiga();
@@ -290,27 +327,87 @@ export async function iniciar(servicio, analista, cuenta) {
       clearTimeout(temporizador);
       consulta++;
       for(const j of informe.plantilla)if(j.foto?.startsWith('blob:'))URL.revokeObjectURL(j.foto);
+      liberarAdjuntos(informe);
       informe=nuevo;
+      prepararAdjuntos(informe);
       if(!informe.equiposLiga)informe.equiposLiga=nombres;
       equipos=nombres;
       soloVista=lectura;
       soloLectura=lectura;
       editar.disabled=lectura;
       activar(informe.partidos[0]);
-      prepararPDF(informe);
+      configurarExportacion();
       render();
     }
     const gestor=gestionarInformes(api,cuenta,()=>informe,mostrar);
-    conectarRival(api.deporte,analista,informe,(nuevo,nombres)=>{
+    nuevoInforme=conectarRival(api.deporte,analista,informe,(nuevo,nombres)=>{
       mostrar(nuevo,nombres);
       gestor.adoptar();
-    },gestor.descartar);
+    },gestor.descartar,cuenta,temporadas=>{
+      catalogo=temporadas;
+      if(informe.equipoId&&!soloVista){
+        app.querySelector('[data-ficha="club"]')?.replaceWith(selectorClub());
+        app.querySelector('[data-ficha="competicion"]')?.replaceWith(selectorCompeticion());
+      }
+    });
     editar.addEventListener('click',()=>{soloVista=false;render();});
     previsualizar.addEventListener('click',()=>{soloVista=true;render();});
     render();
   } catch (error) {
     app.append(nodo('p','panel',error.message));
   }
+}
+function temporadaCatalogo() {
+  return catalogo.find(t=>t.id===informe.temporadaId)||
+    catalogo.find(t=>t.nombre===informe.temporada)||
+    catalogo.find(t=>t.ligas.some(l=>l.equipos.some(e=>e.id===informe.equipoId)));
+}
+
+function configurarExportacion() {
+  prepararPDF(informe, ruta=>api.deporte.imagen(ruta), ()=>{
+    const temporada=temporadaCatalogo();
+    const clubes=clubesDe(temporada);
+    const posibles=clubes.filter(e=>normalizar(e.nombre)===normalizar(informe.club));
+    const liga=temporada?.ligas.find(l=>l.nombre===informe.liga);
+    return {
+      propio:'escudoPropio' in informe?informe.escudoPropio:posibles.length===1?posibles[0].escudo_path:null,
+      rival:'escudoRival' in informe?informe.escudoRival:clubes.find(e=>e.id===informe.equipoId)?.escudo_path,
+      competicion:informe.competicion?informe.competicion.logo:liga?.logo_path
+    };
+  });
+}
+
+function selectorClub() {
+  const clubes=clubesDe(temporadaCatalogo()).filter(e=>e.id!==informe.equipoId);
+  const coincidencias=clubes.filter(e=>normalizar(e.nombre)===normalizar(informe.club));
+  const actual=informe.clubId||(!('clubId' in informe)&&coincidencias.length===1?coincidencias[0].id:'');
+  const opciones=[['','Selecciona un club propio'],...clubes.map(e=>[e.id,e.nombre+' · '+e.liga.nombre])];
+  if(informe.club&&!clubes.some(e=>e.id===actual))opciones.push([actual||'__historico__',informe.club+' (guardado)']);
+  const campo=selector('Club propio',opciones,actual||(informe.club?'__historico__':''),id=>{
+    const equipo=clubes.find(e=>e.id===id);
+    if(id&&!equipo)return;
+    elegirClub(informe,equipo);
+    nuevoInforme.recordarClub(equipo);
+  });
+  campo.dataset.ficha='club';
+  return campo;
+}
+
+function selectorCompeticion() {
+  const ligas=temporadaCatalogo()?.ligas||[];
+  const actual=informe.competicion?.id??ligas.find(l=>l.nombre===informe.liga)?.id??'__historica__';
+  const nombre=informe.competicion?.nombre??informe.liga;
+  const opciones=[['','Selecciona la competición'],['__amistoso__','Amistoso'],...ligas.map(l=>[l.id,l.nombre])];
+  if(nombre&&!opciones.some(([id])=>id===actual)){
+    opciones.push([actual,nombre+' (guardada)']);
+  }
+  const campo=selector('Competición del encuentro',opciones,actual,id=>{
+    const liga=ligas.find(l=>l.id===id);
+    if(!liga&&id&&id!=='__amistoso__')return;
+    informe.competicion={id,nombre:liga?.nombre||(id==='__amistoso__'?'Amistoso':''),logo:liga?.logo_path||null};
+  });
+  campo.dataset.ficha='competicion';
+  return campo;
 }
 function seccion(titulo, abierta = false) {
   const panel = nodo(soloVista ? 'section' : 'details','panel apartado');
@@ -340,10 +437,17 @@ function datosPortada(cabecera) {
     ['contexto','Partido o contexto'],['fecha','Fecha del informe','date'],['fechaPartido','Fecha del partido','date'],
     ['liga','Competición'],['temporada','Temporada'],['jornada','Jornada del encuentro','number']
   ]) {
+    if(informe.equipoId&&!soloVista&&clave==='club'){ficha.append(selectorClub());continue;}
     if (informe.equipoId && !soloVista && ['equipo','liga','temporada'].includes(clave)) {
-      const fijo=control(titulo,informe[clave],()=>{});
+      const fijo=control(clave==='liga'?'Liga del rival':titulo,informe[clave],()=>{});
       fijo.querySelector('input').readOnly=true;
       ficha.append(fijo);
+      if(clave==='liga')ficha.append(selectorCompeticion());
+      continue;
+    }
+    if(informe.equipoId&&soloVista&&clave==='liga'){
+      ficha.append(dato(informe,'liga','Liga del rival'),
+        dato({nombre:informe.competicion?.nombre??informe.liga},'nombre','Competición del encuentro'));
       continue;
     }
     ficha.append(dato(informe,clave,titulo,tipo,()=>{
@@ -410,39 +514,38 @@ function alineacionPrevista() {
   if (soloVista) {
     panel.append(nodo('h3','',campo.nombre+' · '+campo.sistema+' · Ataque hacia la '+campo.direccion),
       dibujarCampo(campo).terreno,nodo('p','texto',campo.comentarios));
-  } else panel.append(editarCampo(campo));
+  } else {
+    const opciones=opcionesCampogramas(informe.partidos);
+    if(opciones.length){
+      let origen;
+      const acciones=nodo('div','camp-actions');
+      const copiar=boton('Copiar alineación',()=>{
+        const vacia=crearCampograma({});
+        const editada=campo.sistema!==vacia.sistema || campo.direccion!==vacia.direccion
+          || campo.puestos.some((p,i)=>p.jugador||p.x!==vacia.puestos[i]?.x||p.y!==vacia.puestos[i]?.y);
+        if(editada&&!confirm('¿Quieres reemplazar los jugadores, el sistema y las posiciones de la posible alineación?'))return;
+        copiarAlineacion(campo,origen);
+        render();
+        app.querySelector('.prevista summary').focus();
+        anunciar('Alineación copiada');
+      },'outline');
+      copiar.disabled=true;
+      acciones.append(selector('Copiar de un partido',[['','Selecciona un campograma'],
+        ...opciones.map(({campo,etiqueta})=>[campo.id,etiqueta])],'',id=>{
+        origen=opciones.find(({campo})=>campo.id===id)?.campo;
+        copiar.disabled=!origen;
+      }),copiar);
+      panel.append(acciones);
+    }
+    panel.append(editarCampo(campo));
+  }
   return panel;
 }
 
-function ilustracion(bloque) {
-  const zona = nodo('div','imagen-tactica');
-  function pintar() {
-    zona.replaceChildren();
-    if (bloque.imagen) {
-      const imagen = nodo('img');
-      imagen.src=bloque.imagen;
-      imagen.alt=bloque.titulo;
-      zona.append(imagen);
-    }
-    if (soloVista) return;
-    const carga = nodo('label','adjunto');
-    const entrada = nodo('input');
-    entrada.type='file';
-    entrada.accept='image/*';
-    entrada.setAttribute('aria-label','Imagen de '+bloque.titulo);
-    entrada.onchange=()=>{
-      const archivo=entrada.files[0];
-      if (!archivo) return;
-      const lector=new FileReader();
-      lector.onload=()=>{bloque.imagen=lector.result;pintar();};
-      lector.readAsDataURL(archivo);
-    };
-    carga.append(entrada);
-    zona.append(carga);
-    if(bloque.imagen) zona.append(boton('Quitar imagen',()=>{bloque.imagen='';pintar();},'outline'));
-  }
-  pintar();
-  return zona;
+function ilustracion(bloque, bloques) {
+  const actual = informe;
+  return editorAdjuntos(bloque, soloVista, () => informe === actual &&
+    (!bloques||bloques.includes(bloque)) && !document.querySelector('#informe').hidden);
 }
 
 function capitulos() {
@@ -476,14 +579,33 @@ function capitulo(titulo, fases, plan) {
       panel.append(enlace);
     }
     const rejilla=nodo('div','bloques');
-    for(const bloque of grupo.bloques) {
+    function subapartado(bloque) {
       const item=nodo('article','bloque');
       if (soloVista) item.append(nodo('h3','',bloque.titulo),nodo('p','texto',bloque.comentarios || '—'));
-      else item.append(dato(bloque,'titulo','Título del apartado'),dato(bloque,'comentarios',bloque.titulo,'textarea'));
-      item.append(ilustracion(bloque));
-      rejilla.append(item);
+      else item.append(dato(bloque,'titulo','Título del apartado'),
+        dato(bloque,'comentarios',bloque.titulo||'Explicación','textarea'));
+      item.append(ilustracion(bloque,grupo.bloques));
+      if(!soloVista)item.append(boton('Eliminar subapartado',()=>{
+        const imagenes=bloque.imagenes||[];
+        if((bloque.comentarios.trim()||imagenes.length)&&
+          !confirm('¿Eliminar este subapartado con su texto e imágenes?'))return;
+        grupo.bloques.splice(grupo.bloques.indexOf(bloque),1);
+        for(const imagen of imagenes)if(imagen.src?.startsWith('blob:'))URL.revokeObjectURL(imagen.src);
+        item.remove();
+        agregar.focus();
+      },'outline'));
+      return item;
     }
+    const agregar=boton('Añadir subapartado',()=>{
+      const bloque={titulo:'',comentarios:'',imagenes:[]};
+      grupo.bloques.push(bloque);
+      const item=subapartado(bloque);
+      rejilla.append(item);
+      item.querySelector('input').focus();
+    },'outline');
+    for(const bloque of grupo.bloques)rejilla.append(subapartado(bloque));
     panel.append(rejilla);
+    if(!soloVista)panel.append(agregar);
     zona.append(panel);
   }
   return zona;

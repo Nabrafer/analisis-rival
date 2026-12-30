@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Análisis de rival · Informe editable</title>
-<link rel="stylesheet" href="./estilos.css?v=16">
+<link rel="stylesheet" href="./estilos.css?v=18">
 <link rel="stylesheet" href="./catalogo.css?v=11">
 <script defer src="./vendor/supabase.js"></script></head>
 <body>
@@ -34,7 +34,7 @@
     <summary>Opciones de exportación</summary>
     <label>Nombre del archivo<input id="nombre-pdf"></label>
     <fieldset><legend>Contenido</legend></fieldset>
-    <p>Emblemas opcionales para esta sesión. Sin archivo se usan las iniciales.</p>
+    <p>Se usan los emblemas del informe. Puedes sustituirlos para esta exportación.</p>
     <label>Color del club<input type="color" id="color-club" value="#126557"></label>
     <label>Escudo propio<input type="file" id="propio" accept="image/png,image/jpeg,image/webp"></label>
     <label>Escudo rival<input type="file" id="rival" accept="image/png,image/jpeg,image/webp"></label>
@@ -55,7 +55,8 @@
     <h2>Nuevo informe desde la base de datos</h2>
     <form>
       <label class="control"><span>Temporada del informe</span><select name="temporada" required></select></label>
-      <label class="control"><span>Competición del informe</span><select name="liga" required></select></label>
+      <label class="control"><span>Club propio para el nuevo informe</span><select name="club"></select></label>
+      <label class="control"><span>Liga del rival</span><select name="liga" aria-label="Liga del rival" required></select></label>
       <label class="control"><span>Equipo que vas a analizar</span><select name="rival" required></select></label>
       <button type="submit" disabled>Cargar plantilla</button>
     </form>
@@ -64,5 +65,5 @@
 </section>
 <main id="app"></main><p id="status" role="status" class="sr"></p>
 </div>
-<script type="module" src="./sesion-informe.js?v=16"></script>
+<script type="module" src="./sesion-informe.js?v=18"></script>
 </body></html>

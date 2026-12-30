@@ -1,12 +1,13 @@
 import '../vendor/pdf/jspdf.umd.min.js';
 import { identidad } from '../modelo.js';
 import {Regular,Bold} from '../vendor/pdf/fuentes.js';
+import { imagenesDelBloque } from '../adjuntos-informe.js';
 
 const tinta='#102F32', verde='#126557', gris='#50696B', claro='#EAF3EE', lima='#C7EA80', blanco='#FFFFFF';
 const fecha=s=>s?s.split('-').reverse().join('/'):'';
 const iniciales=s=>s.trim().split(/\s+/).map(p=>p[0]).join('').slice(0,3).toUpperCase();
 import {posiciones, principales as orden} from '../posiciones.js';
-const tiene=b=>b.comentarios?.trim() || b.imagen;
+const tiene=b=>b.comentarios?.trim() || imagenesDelBloque(b).length;
 function cruce(i,p) {
   const equipos=[i.equipo||'Equipo analizado',p.rival||'Por determinar'];
   if(p.localia==='Visitante') equipos.reverse();
@@ -35,6 +36,7 @@ async function imagen(src, circular=false) {
 
 export async function crearPDF(i, seleccion, recursos={}, colorClub=verde) {
   const incluir=k=>seleccion.includes(k);
+  const competicion=i.competicion?.nombre??i.liga;
   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true,putOnlyUsedFonts:true});
   for(const [tipo,archivo] of [['normal',Regular],['bold',Bold]]) {
     doc.addFileToVFS(tipo+'.ttf',archivo);
@@ -136,8 +138,8 @@ export async function crearPDF(i, seleccion, recursos={}, colorClub=verde) {
     rect(0,0,210,4,colorClub);
     emblema('propio',i.club,22,21,6);
     texto(i.club,32,22.5,11,true,tinta,'left',90);
-    texto(i.liga,179,22.5,10,true,verde,'right',51);
-    emblema('competicion',i.liga,189,21,6);
+    texto(competicion,179,22.5,10,true,verde,'right',51);
+    if(competicion||logos.competicion)emblema('competicion',competicion,189,21,6);
     linea(15,35,195,35);
     texto('I N F O R M E   D E   R I V A L',105,58,11,true,verde,'center');
     doc.setLineWidth(.35).setDrawColor('#D6E4DC').circle(105,106,38);
@@ -156,7 +158,7 @@ export async function crearPDF(i, seleccion, recursos={}, colorClub=verde) {
   if(incluir('resumen')){
     pagina('Datos generales');
     texto(i.titulo,14,y+4,13,true,verde);y+=9;
-    parrafo([i.contexto,fecha(i.fechaPartido),i.liga].filter(Boolean).join('   ·   '));
+    parrafo([i.contexto,fecha(i.fechaPartido),competicion].filter(Boolean).join('   ·   '));
     parrafo(i.resumen);
   }
   if(incluir('plantilla') && (i.plantilla.length || i.notasEquipo)){
@@ -240,23 +242,59 @@ export async function crearPDF(i, seleccion, recursos={}, colorClub=verde) {
     parrafo(c.comentarios);
   }
 
-  async function bloque(b) {
+  async function bloque(b, fase) {
     if(!tiene(b)) return;
-    const foto=await imagen(b.imagen);
-    const lateral=foto && foto.ratio<1.25 && b.comentarios?.trim();
-    const lineas=envolver(b.comentarios,lateral?90:180);
-    const alto=foto?Math.min(lateral?106:111,(lateral?83:180)/foto.ratio):0;
-    const lado=lateral && lineas.length<20;
-    const reserva=lado?Math.max(alto,lineas.length*5.5):alto+Math.min(155,lineas.length*5.5);
-    espacio(Math.min(224,16+reserva));
-    texto(b.titulo,14,y+4,12,true);y+=8;
-    if(lado){
-      lineas.forEach((s,n)=>texto(s,14,y+4+n*5.5,11));
-      poner(foto,111,y,85,alto);y+=reserva+6;
-    } else {
-      parrafo(b.comentarios);
-      if(foto){espacio(alto+4);poner(foto,14,y,182,alto);y+=alto+6;}
+    const imagenes=imagenesDelBloque(b);
+    const columnas=b.imagenesPorFila===2?2:1;
+    const ancho=columnas===2?88:182;
+    async function prepararFila(n){
+      const fila=[];
+      for (const adjunto of imagenes.slice(n,n+columnas)) {
+        if(!adjunto.src)throw Error('Falta una imagen del informe. Vuelve a abrirlo antes de exportar.');
+        const foto=await imagen(adjunto.src);
+        fila.push({foto,alto:Math.min(111,ancho/foto.ratio),
+          pie:adjunto.pie?.trim()?envolver(adjunto.pie,ancho-2,9):[]});
+      }
+      return {fila,alto:Math.max(...fila.map(item=>item.alto)),
+        lineas:Math.max(...fila.map(item=>item.pie.length))};
     }
+    const primera=imagenes.length?await prepararFila(0):null;
+    const comentario=b.comentarios?.trim()?envolver(b.comentarios,181):[];
+    fuente(12,true);
+    const subtitulo=doc.splitTextToSize(b.titulo.trim()||'Subapartado',181);
+    const encabezados=(fase?10:0)+subtitulo.length*6+2;
+    const conPrimera=primera?primera.alto+Math.min(primera.lineas,1)*4.5+7:0;
+    const grupo=encabezados+comentario.length*5.5+(comentario.length?3:0)+conPrimera;
+    const margen=(275-44);
+    espacio(grupo<=margen?grupo:Math.min(margen,(fase?10:0)+
+      Math.min(subtitulo.length,2)*6+2+(comentario.length?6:conPrimera)));
+    if(fase){
+      rect(14,y,1.2,6,verde);
+      texto(fase,18,y+4.8,14,true,verde);
+      y+=10;
+    }
+    for (const [indice,lineaTitulo] of subtitulo.entries()) {
+      espacio(indice===subtitulo.length-1&&comentario.length?12:6);
+      texto(lineaTitulo,14,y+4,12,true);
+      y+=6;
+    }
+    y+=2;
+    parrafo(b.comentarios);
+    for(let n=0;n<imagenes.length;n+=columnas){
+      const {fila,alto,lineas}=n===0?primera:await prepararFila(n);
+      const reserva=alto+lineas*4.5+7;
+      // La primera fila ya se reservó junto al texto cuando el conjunto cabía.
+      espacio(n===0&&grupo<=margen?conPrimera:reserva<=margen?reserva:alto+Math.min(lineas,1)*4.5+7);
+      fila.forEach(({foto,alto:altoFoto},columna)=>poner(foto,14+columna*94,y,ancho,altoFoto));
+      y+=alto+2;
+      for(let lineaPie=0;lineaPie<lineas;lineaPie++){
+        espacio(5);
+        fila.forEach(({pie},columna)=>texto(pie[lineaPie],14+columna*94,y+3.5,9,false,gris,'left',ancho));
+        y+=4.5;
+      }
+      y+=5;
+    }
+    espacio(6);
     linea(14,y,196,y);y+=6;
   }
   // Los capítulos se componen por separado para poder cambiar el orden en otra edición.
@@ -269,8 +307,7 @@ export async function crearPDF(i, seleccion, recursos={}, colorClub=verde) {
     pagina(nombre);
     for(const b of general)await bloque(b);
     for(const g of activas){
-      espacio(38);titulo(g.grupo);
-      for(const b of g.bloques)await bloque(b);
+      for(const [indice,b] of g.bloques.filter(tiene).entries())await bloque(b,indice===0?g.grupo:null);
     }
   }
   if(!paginas)throw Error('Los apartados seleccionados están vacíos.');
