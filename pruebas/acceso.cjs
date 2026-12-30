@@ -8,10 +8,26 @@ const { chromium } = require('playwright-core');
     p.setDefaultTimeout(4500);
     const user = {id:'12345678-1111-2222-3333-444444444444',email:'demo@example.invalid'};
     let rol = 'administrador', activo = true, error = true, lecturas = 0;
+    let guardado, conflicto=false, leerPlantilla=0;
     p.on('pageerror', e => console.error(e.message));
     await p.route('https://*.supabase.co/**', route => {
       const path = new URL(route.request().url()).pathname;
       const send = (json,status=200) => route.fulfill({json,status,headers:{'access-control-allow-origin':'*'}});
+      if(path.endsWith('/informes')){
+        const metodo=route.request().method();
+        if(metodo==='POST'||metodo==='PATCH'){
+          const datos=route.request().postDataJSON();
+          assert(!JSON.stringify(datos).includes('blob:'));
+          if(metodo==='PATCH'){
+            assert(new URL(route.request().url()).searchParams.has('updated_at'));
+            if(conflicto)return send([]);
+          }
+          guardado={...datos,id:'informe',autor_id:user.id,updated_at:new Date().toISOString()};
+          return send([guardado]);
+        }
+        if(new URL(route.request().url()).searchParams.has('id'))return send(guardado);
+        return send(guardado?[guardado]:[]);
+      }
       if (path.endsWith('/token')) return error ? send({code:400,error_code:'invalid_credentials',msg:'Invalid login credentials'},400)
         : send({user,access_token:'simulado',refresh_token:'prueba',token_type:'bearer',expires_in:3600});
       if (path.endsWith('/user')) return send(user);
@@ -19,9 +35,12 @@ const { chromium } = require('playwright-core');
       if (path.endsWith('/perfiles')) return send([{nombre:'Demo',rol,activo}]);
       if(path.endsWith('/temporadas')&&new URL(route.request().url()).searchParams.get('select')?.includes('ligas('))
         return send([{id:'t',nombre:'2026/27',ligas:[{id:'l',nombre:'1ª Asturfútbol',equipos:[{id:'e',nombre:'Equipo de prueba'}]}]}]);
-      if(path.endsWith('/plantillas'))return send(['uno','dos','tres'].map((id,i)=>({
-        dorsal:null,posicion_principal:'SC',jugadores:{id,nombre:'Jugador '+id,foto_path:i===2?null:'foto.png'}
-      })));
+      if(path.endsWith('/plantillas')){
+        leerPlantilla++;
+        return send(['uno','dos','tres'].map((id,i)=>({
+          dorsal:null,posicion_principal:'SC',jugadores:{id,nombre:'Jugador '+id,foto_path:i===2?null:'foto.png'}
+        })));
+      }
       if(path.endsWith('/foto.png'))return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')});
       if (path.endsWith('/ligas')) return send(rol==='usuario' ? [{equipos:[{nombre:'Atlético Miravalle'},{nombre:'FC Liga'}]}] : []);
       lecturas++;
@@ -134,6 +153,26 @@ const { chromium } = require('playwright-core');
       await p.click('#rapido');
       assert.match((await pdfReal).suggestedFilename(),/Equipo-de-prueba/);
       await p.click('#cerrar-pdf');
+      await p.click('#guardar-informe');
+      await p.getByLabel('Jornada del encuentro',{exact:true}).fill('12');
+      await p.click('#guardar-informe');
+      await p.getByText(/^Guardado en Supabase/).waitFor();
+      assert.equal(guardado.contenido.plantilla[0].ruta,'foto.png');
+      assert.equal(guardado.contenido.partidos[0].campos[0].puestos[1].jugador.id,'dos');
+      const consultas=leerPlantilla;
+      await p.reload();
+      await p.getByRole('button',{name:'Informes guardados',exact:true}).click();
+      await p.locator('#lista-informes button').click();
+      await p.getByRole('heading',{name:'Informe de rival · Equipo de prueba',exact:true}).waitFor();
+      assert.equal(leerPlantilla,consultas);
+      assert.equal(await p.locator('.partido-editor .pitch img').count(),2);
+      await p.click('#guardar-informe');
+      await p.getByText(/^Guardado en Supabase/).waitFor();
+      conflicto=true;
+      await p.click('#guardar-informe');
+      await p.getByText(/^El informe ha cambiado en otro dispositivo/).waitFor();
+      conflicto=false;
+      guardado=null;
       await p.goto(base+'acceso.html?v=2');
       await p.locator('.partido-editor .pitch').first().waitFor();
       await p.click('#salir');

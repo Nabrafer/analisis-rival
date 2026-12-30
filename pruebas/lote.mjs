@@ -66,4 +66,3 @@ assert(!('anio_nacimiento' in revisar.filas[0].personal));
 assert.equal(preparar(libro('B','0'),existentes,personas,fechas).evaluar().conflictos.length,1);
 assert.equal(preparar(libro('A',''),existentes,personas,fechas).evaluar().conflictos.length,1);
 console.log('OK · varios equipos, carpetas, XX1, homónimos, posibles bajas y traslados.');
-

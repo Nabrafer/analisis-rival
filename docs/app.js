@@ -2,13 +2,14 @@ import { cargarInforme } from './datos.js?v=3';
 import { prepararPDF } from './exportacion/interfaz.js?v=15';
 import { conectarRival } from './rival.js';
 import { identidad } from './modelo.js';
+import { gestionarInformes } from './gestion-informes.js';
 import { formaciones, crearId, crearCampograma, cambiarSistema, restablecerPuesto, asignarJugador, duplicarCampo } from './modelo.js';
 import { nodo, dibujarCampo } from './campo.js';
 
 const app = document.querySelector('#app');
 const editar = document.querySelector('#edit');
 const previsualizar = document.querySelector('#preview');
-let informe, soloVista = false, partidoId, campoId, puestoActivo = 0;
+let informe, soloVista = false, soloLectura = false, partidoId, campoId, puestoActivo = 0;
 let api, ejemplo, equipos = [], consulta = 0, temporizador;
 const normalizar = texto => texto.trim().toLocaleLowerCase('es');
 function nombrePartido(partido) {
@@ -94,7 +95,7 @@ function activar(partido, campo = partido.campos[0]) {
 }
 
 function render() {
-  document.querySelector('#elegir-rival').hidden = soloVista;
+  document.querySelector('#elegir-rival').hidden = soloVista && !soloLectura;
   editar.setAttribute('aria-pressed', String(!soloVista));
   previsualizar.setAttribute('aria-pressed', String(soloVista));
   const abiertos = [...app.querySelectorAll('details.apartado[open]')].map(e=>e.dataset.nombre);
@@ -276,7 +277,7 @@ function etiquetaJugador(j) {
   return (j.dorsal ?? 'S/D')+' · '+j.nombre+(j.completo && j.completo!==j.nombre?' · '+j.completo:'');
 }
 
-export async function iniciar(servicio, analista) {
+export async function iniciar(servicio, analista, cuenta) {
   try {
     api = servicio;
     informe = await cargarInforme();
@@ -285,15 +286,25 @@ export async function iniciar(servicio, analista) {
       equipos:[...new Set([informe.club,informe.equipo,...informe.partidos.filter(p=>p.tipo==='Liga').map(p=>p.rival)])].sort()};
     consultarLiga();
     activar(informe.partidos[0]);
-    conectarRival(api.deporte,analista,informe,(nuevo,nombres)=>{
+    function mostrar(nuevo,nombres,lectura=false) {
       clearTimeout(temporizador);
       consulta++;
+      for(const j of informe.plantilla)if(j.foto?.startsWith('blob:'))URL.revokeObjectURL(j.foto);
       informe=nuevo;
+      if(!informe.equiposLiga)informe.equiposLiga=nombres;
       equipos=nombres;
+      soloVista=lectura;
+      soloLectura=lectura;
+      editar.disabled=lectura;
       activar(informe.partidos[0]);
       prepararPDF(informe);
       render();
-    });
+    }
+    const gestor=gestionarInformes(api,cuenta,()=>informe,mostrar);
+    conectarRival(api.deporte,analista,informe,(nuevo,nombres)=>{
+      mostrar(nuevo,nombres);
+      gestor.adoptar();
+    },gestor.descartar);
     editar.addEventListener('click',()=>{soloVista=false;render();});
     previsualizar.addEventListener('click',()=>{soloVista=true;render();});
     render();

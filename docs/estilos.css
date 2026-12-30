@@ -84,6 +84,13 @@ button.ficha:active{cursor:grabbing;z-index:3}
 .dorsal{font-size:clamp(.65rem,2cqw,.95rem);font-weight:800;background:#f5fbf6;color:#123327;display:grid;place-items:center;width:clamp(21px,4.2cqw,32px);aspect-ratio:1;border-radius:100%;border:1px solid #b2d8c0}
 .activa .dorsal{background:#ffe5a0;border-color:#ffe5a0;box-shadow:0 0 0 2px #122c27}
 #elegir-rival{max-width:1280px;margin:1.2rem auto 0;padding:0 1.6rem}
+#gestor-informes{width:min(94vw,640px);max-height:88vh;overflow:auto;padding:1.3rem;border:0;border-radius:16px;color:var(--ink)}
+#gestor-informes::backdrop{background:#09252299}
+#lista-informes{list-style:none;padding:0;margin:0}
+#lista-informes li{border-top:1px solid var(--borde);padding:.6rem 0}
+#lista-informes button{width:100%;text-align:left}
+#lista-informes small{display:block;color:var(--muted)}
+#guardar-informe:disabled,#abrir-informes:disabled{opacity:.55}
 #elegir-rival form{display:grid;grid-template-columns:1fr 1.4fr 2fr auto;align-items:end;gap:.7rem;margin-top:.7rem}
 #elegir-rival button{background:var(--verde);color:white;min-height:43px}
 #elegir-rival button:disabled{opacity:.55;cursor:default}

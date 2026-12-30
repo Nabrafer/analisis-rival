@@ -9,9 +9,11 @@ function estructura(fases) {
 }
 
 export function nuevoInforme(base,temporada,liga,equipo,analista,filas) {
-  const plantilla=filas.map(({jugadores:j,dorsal,posicion_principal})=>({
+  const plantilla=filas.map(({jugadores:j,dorsal,posicion_principal,procedencia})=>({
     id:j.id, dorsal, nombre:j.nombre_deportivo || j.nombre, completo:j.nombre,
-    posicion:posicion_principal, pie:j.pie_dominante || '', ruta:j.foto_path
+    posicion:posicion_principal, pie:j.pie_dominante || '', ruta:j.foto_path,
+    anioNacimiento:j.anio_nacimiento, posicionEspecifica:j.posicion_especifica,
+    secundarias:j.secundarias, procedencia
   })).sort((a,b)=>principales.indexOf(a.posicion)-principales.indexOf(b.posicion)
     || (a.dorsal??Infinity)-(b.dorsal??Infinity) || a.nombre.localeCompare(b.nombre,'es'));
   return {
@@ -28,7 +30,7 @@ export function nuevoInforme(base,temporada,liga,equipo,analista,filas) {
 }
 
 // Las URL privadas solo existen en esta pestaña y sirven también para el PDF.
-async function cargarFotos(api,plantilla) {
+export async function cargarFotos(api,plantilla) {
   const cola=plantilla.filter(j=>j.ruta);
   let errores=0;
   async function siguiente() {
@@ -51,19 +53,16 @@ async function cargarFotos(api,plantilla) {
   return errores;
 }
 
-export function conectarRival(api,analista,base,mostrar) {
+export function conectarRival(api,analista,base,mostrar,puedeDescartar) {
   const panel=document.querySelector('#elegir-rival');
   const form=panel.querySelector('form');
   const {temporada,liga,rival}=form.elements;
   const boton=form.querySelector('button'),estado=panel.querySelector('p');
   const editor=document.querySelector('#app');
-  let temporadas=[],actual,ocupado=false,editado=false;
+  let temporadas=[],ocupado=false;
   const esquema=estructura(base.tactica);
   const plantillaBase={tactica:esquema,propuesta:estructura(base.propuesta),
     planGeneral:base.planGeneral.map(({titulo})=>({titulo}))};
-  for(const evento of ['input','pointerdown','keydown']){
-    editor.addEventListener(evento,()=>{editado=true});
-  }
   const seleccion=()=>temporadas.find(t=>t.id===temporada.value);
   const competicion=()=>seleccion()?.ligas.find(l=>l.id===liga.value);
   const ordenar=lista=>[...lista].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
@@ -75,7 +74,7 @@ export function conectarRival(api,analista,base,mostrar) {
   }
   function actualizar(){
     boton.disabled=!rival.value;
-    estado.textContent=actual?'Borrador actual · '+actual.equipo:'Se muestra un ejemplo ficticio. Elige un rival para empezar con el campo vacío.';
+    estado.textContent='Elige un equipo y pulsa Cargar plantilla para iniciar otro informe.';
   }
   rival.onchange=actualizar;
   liga.onchange=()=>{
@@ -111,11 +110,13 @@ export function conectarRival(api,analista,base,mostrar) {
     if(!temporadas.length)return leer();
     const t=seleccion(),l=competicion(),e=l?.equipos.find(x=>x.id===rival.value);
     if(!e)return;
-    if((actual||editado)&&!confirm('¿Iniciar un nuevo informe de '+e.nombre+'? Se descartará el borrador actual, incluidos sus campogramas.'))return;
+    if(!puedeDescartar('iniciar un informe de '+e.nombre))return;
     ocupado=true;
-    const controles=[...form.elements,document.querySelector('#preview'),document.querySelector('#pdf')];
+    const controles=[...form.elements,...['preview','pdf','abrir-informes','guardar-informe'].map(id=>document.getElementById(id))];
+    const anteriores=controles.map(c=>c.disabled);
     controles.forEach(c=>c.disabled=true);
     editor.inert=true;
+    let cargado=false;
     estado.textContent='Cargando la plantilla de '+e.nombre+'…';
     try {
       const filas=await api.plantilla(e.id);
@@ -124,9 +125,7 @@ export function conectarRival(api,analista,base,mostrar) {
       estado.textContent='Cargando fotografías de '+e.nombre+'…';
       const errores=await cargarFotos(api,nuevo.plantilla);
       mostrar(nuevo,ordenar(l.equipos).map(x=>x.nombre));
-      for(const j of actual?.plantilla||[])if(j.foto)URL.revokeObjectURL(j.foto);
-      actual=nuevo;
-      editado=false;
+      cargado=true;
       estado.textContent=e.nombre+' · '+filas.length+' jugadores · '+nuevo.plantilla.filter(j=>j.foto).length+' fotos. Selecciona un puesto en el campo y elige un jugador.'+
         (errores?' No se pudieron descargar '+errores+' fotos.':'');
     } catch {
@@ -134,7 +133,7 @@ export function conectarRival(api,analista,base,mostrar) {
     } finally {
       editor.inert=false;
       ocupado=false;
-      controles.forEach(c=>c.disabled=false);
+      controles.forEach((c,i)=>{if(c.id!=='guardar-informe'||!cargado)c.disabled=anteriores[i]});
     }
   };
   leer();

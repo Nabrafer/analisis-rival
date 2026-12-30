@@ -1,5 +1,6 @@
 import { url, clavePublicable } from '../configuracion/supabase.js';
 import { servicioDeportivo } from './deporte.js';
+import { servicioInformes } from './informes.js';
 
 export function conectar() {
   const cliente = window.supabase.createClient(url, clavePublicable, {
@@ -7,6 +8,7 @@ export function conectar() {
   });
   return {
     deporte: servicioDeportivo(cliente),
+    informes: servicioInformes(cliente),
     entrar: (email, password) => cliente.auth.signInWithPassword({ email, password }),
     salir: () => cliente.auth.signOut({ scope: 'local' }),
     sesion: () => cliente.auth.getSession(),

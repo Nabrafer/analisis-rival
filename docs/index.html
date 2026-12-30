@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Análisis de rival · Informe editable</title>
-<link rel="stylesheet" href="./estilos.css?v=15">
+<link rel="stylesheet" href="./estilos.css?v=16">
 <link rel="stylesheet" href="./catalogo.css?v=11">
 <script defer src="./vendor/supabase.js"></script></head>
 <body>
@@ -12,9 +12,11 @@
   <span id="cuenta"></span>
   <div class="tabs" aria-label="Modo de informe"><button id="edit" aria-pressed="true">Editar</button><button id="preview" aria-pressed="false">Vista previa</button></div>
   <button id="pdf" disabled>Exportar PDF</button>
+  <button id="guardar-informe" disabled>Guardar informe</button>
+  <button id="abrir-informes" disabled>Informes guardados</button>
   <button id="abrir-catalogo">Base de datos</button>
   <button id="salir">Cerrar sesión</button>
-  <span class="demo">Borrador local · El informe se pierde al recargar o cerrar. El catálogo de jugadores es compartido.</span>
+  <span class="demo" id="estado-informe" role="status">Ejemplo ficticio · Carga un equipo real para poder guardar el informe.</span>
 </div></header>
 <dialog id="catalogo" aria-labelledby="titulo-catalogo">
   <div class="fila"><h2 id="titulo-catalogo">Base de datos deportiva</h2><button id="volver-informe">Volver al informe</button></div>
@@ -42,6 +44,12 @@
   </details>
   <output role="status"></output><a id="resultado-pdf" hidden></a>
 </dialog>
+<dialog id="gestor-informes" aria-labelledby="tit-informes">
+  <div class="acciones-pdf"><h2 id="tit-informes">Informes guardados</h2><button id="cerrar-informes">Cerrar</button></div>
+  <label class="control"><span>Buscar por título, equipo o temporada</span><input id="buscar-informe" type="search"></label>
+  <p id="estado-lista" role="status"></p>
+  <ul id="lista-informes"></ul>
+</dialog>
 <section id="elegir-rival" aria-label="Nuevo informe desde la base de datos">
   <div class="panel">
     <h2>Nuevo informe desde la base de datos</h2>
@@ -56,5 +64,5 @@
 </section>
 <main id="app"></main><p id="status" role="status" class="sr"></p>
 </div>
-<script type="module" src="./sesion-informe.js?v=15"></script>
+<script type="module" src="./sesion-informe.js?v=16"></script>
 </body></html>
