@@ -87,8 +87,9 @@ button.ficha:active{cursor:grabbing;z-index:3}
 #gestor-informes{width:min(94vw,640px);max-height:88vh;overflow:auto;padding:1.3rem;border:0;border-radius:16px;color:var(--ink)}
 #gestor-informes::backdrop{background:#09252299}
 #lista-informes{list-style:none;padding:0;margin:0}
-#lista-informes li{border-top:1px solid var(--borde);padding:.6rem 0}
-#lista-informes button{width:100%;text-align:left}
+#lista-informes li{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;border-top:1px solid var(--borde);padding:.6rem 0}
+#lista-informes .abrir-informe-guardado{flex:1 1 14rem;min-width:0;text-align:left;overflow-wrap:anywhere}
+#lista-informes .eliminar-informe{color:#972a1d}
 #lista-informes small{display:block;color:var(--muted)}
 #guardar-informe:disabled,#abrir-informes:disabled{opacity:.55}
 #elegir-rival form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:end;gap:.7rem;margin-top:.7rem}

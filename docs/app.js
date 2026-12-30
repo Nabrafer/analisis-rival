@@ -2,7 +2,7 @@ import { cargarInforme } from './datos.js?v=3';
 import { prepararPDF } from './exportacion/interfaz.js?v=18.1';
 import { clubesDe, conectarRival, elegirClub } from './rival.js?v=18.1';
 import { identidad } from './modelo.js?v=18.1';
-import { gestionarInformes } from './gestion-informes.js?v=18.1';
+import { gestionarInformes } from './gestion-informes.js?v=18.2';
 import { editorAdjuntos, liberarAdjuntos, prepararAdjuntos } from './adjuntos-informe.js?v=18.1';
 import { formaciones, crearId, crearCampograma, cambiarSistema, restablecerPuesto, asignarJugador, duplicarCampo, copiarAlineacion } from './modelo.js?v=18.1';
 import { nodo, dibujarCampo } from './campo.js';
@@ -318,6 +318,7 @@ export async function iniciar(servicio, analista, cuenta) {
     api = servicio;
     informe = await cargarInforme();
     prepararAdjuntos(informe);
+    const informeEjemplo=structuredClone(informe);
     configurarExportacion();
     ejemplo = {liga:informe.liga, temporada:informe.temporada,
       equipos:[...new Set([informe.club,informe.equipo,...informe.partidos.filter(p=>p.tipo==='Liga').map(p=>p.rival)])].sort()};
@@ -339,7 +340,7 @@ export async function iniciar(servicio, analista, cuenta) {
       configurarExportacion();
       render();
     }
-    const gestor=gestionarInformes(api,cuenta,()=>informe,mostrar);
+    const gestor=gestionarInformes(api,cuenta,()=>informe,mostrar,()=>mostrar(structuredClone(informeEjemplo),ejemplo.equipos));
     nuevoInforme=conectarRival(api.deporte,analista,informe,(nuevo,nombres)=>{
       mostrar(nuevo,nombres);
       gestor.adoptar();

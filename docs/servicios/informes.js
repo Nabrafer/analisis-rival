@@ -6,6 +6,23 @@ export function servicioInformes(db) {
     if(error) throw error;
     return data;
   }
+  async function listarCarpeta(ruta) {
+    const archivos=[];
+    for(let offset=0;;offset+=100){
+      const lote=await leer(adjuntos.list(ruta,{limit:100,offset,sortBy:{column:'name',order:'asc'}}));
+      archivos.push(...lote);
+      if(lote.length<100)return archivos;
+    }
+  }
+  async function listarAdjuntos(id) {
+    const rutas=[];
+    for (const entrada of await listarCarpeta(id)) {
+      const prefijo=id+'/'+entrada.name;
+      if(entrada.id)rutas.push(prefijo);
+      else for(const archivo of await listarCarpeta(prefijo))rutas.push(prefijo+'/'+archivo.name);
+    }
+    return rutas;
+  }
   return {
     subirImagen: (ruta, archivo) => leer(adjuntos.upload(ruta, archivo, {contentType:archivo.type,upsert:false})),
     descargarImagen: ruta => leer(adjuntos.download(ruta)),
@@ -21,6 +38,18 @@ export function servicioInformes(db) {
       }
     },
     abrir: id => leer(db.from('informes').select(cabecera+',contenido').eq('id',id).single()),
+    marcarEliminacion: (fila,contenido) => leer(db.from('informes')
+      .update({contenido,version_formato:3}).eq('id',fila.id)
+      .eq('updated_at',fila.updated_at).select(cabecera).maybeSingle()),
+    async completarEliminacion(fila) {
+      const rutas=await listarAdjuntos(fila.id);
+      for(let inicio=0;inicio<rutas.length;inicio+=100){
+        await leer(adjuntos.remove(rutas.slice(inicio,inicio+100)));
+      }
+      if((await listarAdjuntos(fila.id)).length)throw Error('Quedan adjuntos pendientes de eliminar.');
+      return leer(db.from('informes').delete().eq('id',fila.id).eq('version_formato',3)
+        .eq('updated_at',fila.updated_at).select('id').maybeSingle());
+    },
     guardar: (datos, anterior) => {
       const tabla=db.from('informes');
       const consulta=anterior

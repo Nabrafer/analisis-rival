@@ -7,7 +7,9 @@ export function instantanea(informe) {
     ['foto','src','archivo'].includes(clave)?undefined:valor));
 }
 
-export function gestionarInformes(api,cuenta,actual,mostrar) {
+const enEliminacion = fila => fila.version_formato===3;
+
+export function gestionarInformes(api,cuenta,actual,mostrar,restablecer) {
   const guardar=document.querySelector('#guardar-informe');
   const abrir=document.querySelector('#abrir-informes');
   const estado=document.querySelector('#estado-informe');
@@ -21,6 +23,7 @@ export function gestionarInformes(api,cuenta,actual,mostrar) {
   const firma=i=>JSON.stringify(instantanea(i));
   let registro=null,ultima=firma(actual()),filas=[],ocupado=false,rutasGuardadas=[];
   const editable=()=>!registro||registro.autor_id===cuenta().id||cuenta().rol==='administrador';
+  const puedeEliminar=()=>cuenta().rol==='administrador';
   const descartar=accion=>firma(actual())===ultima||confirm('¿Quieres '+accion+'? Se perderán los cambios sin guardar.');
   window.addEventListener('beforeunload',event=>{
     if(actual().equipoId&&firma(actual())!==ultima){
@@ -127,18 +130,77 @@ export function gestionarInformes(api,cuenta,actual,mostrar) {
     lista.replaceChildren();
     const termino=normal(buscar.value.trim());
     for(const fila of filas){
+      if(enEliminacion(fila)&&!puedeEliminar())continue;
       const datos=[fila.equipos?.nombre,fila.equipos?.ligas?.temporadas?.nombre,fila.equipos?.ligas?.nombre].filter(Boolean);
       if(!normal([fila.titulo,...datos].join(' ')).includes(termino))continue;
       const li=document.createElement('li'),boton=document.createElement('button'),detalle=document.createElement('small');
       boton.type='button';
+      boton.className='abrir-informe-guardado';
       boton.textContent=fila.titulo;
-      detalle.textContent=[...datos,'Jornada '+fila.jornada,new Date(fila.updated_at).toLocaleDateString('es')].join(' · ');
+      detalle.textContent=enEliminacion(fila)?'Borrado pendiente de completar':
+        [...datos,'Jornada '+fila.jornada,new Date(fila.updated_at).toLocaleDateString('es')].join(' · ');
       boton.append(detalle);
       boton.onclick=()=>cargar(fila.id);
+      boton.disabled=enEliminacion(fila);
       li.append(boton);
+      if(puedeEliminar()){
+        const accion=document.createElement('button');
+        accion.type='button';
+        accion.className='outline eliminar-informe';
+        accion.textContent=enEliminacion(fila)?'Reintentar borrado':'Eliminar informe';
+        accion.setAttribute('aria-label',accion.textContent+' · '+fila.titulo);
+        accion.onclick=()=>eliminar(fila);
+        li.append(accion);
+      }
       lista.append(li);
     }
-    aviso.textContent=lista.childElementCount?'':filas.length?'Ningún informe coincide.':'Aún no hay informes guardados.';
+    aviso.textContent=lista.childElementCount?'':filas.some(f=>!enEliminacion(f)||puedeEliminar())
+      ?'Ningún informe coincide.':'Aún no hay informes guardados.';
+  }
+  async function eliminar(fila) {
+    if(ocupado||!puedeEliminar())return;
+    const abierto=registro?.id===fila.id;
+    const pendientes=abierto&&firma(actual())!==ultima;
+    if(!enEliminacion(fila)&&!confirm('¿Eliminar «'+fila.titulo+'» y todas sus imágenes adjuntas? El borrado es permanente.'
+      +(pendientes?' También se perderán los cambios sin guardar de este informe.':'')))return;
+    ocupado=true;
+    cerrar.disabled=buscar.disabled=lista.inert=true;
+    aviso.textContent='Eliminando informe y adjuntos…';
+    let pendiente=enEliminacion(fila);
+    let terminado=false;
+    try {
+      if(!pendiente){
+        const guardado=await api.informes.abrir(fila.id);
+        // La marca deja de referenciar los archivos y conserva los datos mínimos hasta terminar.
+        const {equipo,temporada,liga}=guardado.contenido;
+        const marca=await api.informes.marcarEliminacion(fila,{equipo,temporada,liga,plantilla:[]});
+        if(!marca){
+          filas=await api.informes.listar();
+          pintar();
+          aviso.textContent='El informe ha cambiado desde que abriste la lista. Revisa la versión actual antes de eliminarlo.';
+          return;
+        }
+        Object.assign(fila,marca);
+        pendiente=true;
+      }
+      if(abierto){restablecer();adoptar();}
+      const borrado=await api.informes.completarEliminacion(fila);
+      if(!borrado){
+        filas=await api.informes.listar();
+        if(filas.some(f=>f.id===fila.id))throw Error();
+      }else filas=filas.filter(f=>f.id!==fila.id);
+      pintar();
+      aviso.textContent='Informe eliminado junto con sus imágenes adjuntas.';
+      terminado=true;
+    }catch{
+      pintar();
+      aviso.textContent=pendiente?'Borrado pendiente. Pulsa Reintentar borrado para completar la limpieza.'
+        :'No se pudo confirmar el inicio del borrado. Vuelve a abrir la lista para comprobar el estado.';
+    }finally{
+      ocupado=false;
+      cerrar.disabled=buscar.disabled=lista.inert=false;
+      if(terminado)buscar.focus();
+    }
   }
   async function cargar(id){
     if(ocupado||!descartar('abrir el informe guardado'))return;

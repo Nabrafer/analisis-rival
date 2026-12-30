@@ -10,11 +10,22 @@ const { chromium } = require('playwright-core');
     let rol = 'administrador', activo = true, error = true, lecturas = 0;
     let guardado, conflicto=false, leerPlantilla=0;
     const archivos = new Map(), emblemas = new Set();
+    let falloLimpieza=false;
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
     p.on('pageerror', e => console.error(e.message));
     await p.route('https://*.supabase.co/**', route => {
       const path = new URL(route.request().url()).pathname;
       const send = (json,status=200) => route.fulfill({json,status,headers:{'access-control-allow-origin':'*'}});
+      if(path.includes('/object/list/adjuntos-informes')){
+        const {prefix,limit,offset}=route.request().postDataJSON();
+        const entradas=new Map();
+        for(const ruta of archivos.keys()){
+          if(!ruta.startsWith(prefix+'/'))continue;
+          const [name,resto]=ruta.slice(prefix.length+1).split('/');
+          entradas.set(name,{name,id:resto?null:ruta});
+        }
+        return send([...entradas.values()].slice(offset,offset+limit));
+      }
       if(path.includes('/adjuntos-informes')){
         const metodo=route.request().method();
         const ruta=path.split('/adjuntos-informes/')[1];
@@ -26,6 +37,7 @@ const { chromium } = require('playwright-core');
           return send({Key:ruta});
         }
         if(metodo==='DELETE'){
+          if(falloLimpieza)return send({message:'Fallo de prueba'},503);
           for(const imagen of route.request().postDataJSON().prefixes)archivos.delete(imagen);
           return send([]);
         }
@@ -34,6 +46,14 @@ const { chromium } = require('playwright-core');
       }
       if(path.endsWith('/informes')){
         const metodo=route.request().method();
+        if(metodo==='DELETE'){
+          assert.equal(rol,'administrador');
+          assert.equal(guardado.version_formato,3);
+          assert(![...archivos.keys()].some(ruta=>ruta.startsWith(guardado.id+'/')));
+          const id=guardado.id;
+          guardado=null;
+          return send([{id}]);
+        }
         if(metodo==='POST'||metodo==='PATCH'){
           const datos=route.request().postDataJSON();
           assert(!JSON.stringify(datos).includes('blob:'));
@@ -41,7 +61,7 @@ const { chromium } = require('playwright-core');
             assert(new URL(route.request().url()).searchParams.has('updated_at'));
             if(conflicto)return send([]);
           }
-          guardado={...datos,id:datos.id||guardado?.id||'informe',autor_id:user.id,updated_at:new Date().toISOString()};
+          guardado={...guardado,...datos,id:datos.id||guardado?.id||'informe',autor_id:user.id,updated_at:new Date().toISOString()};
           return send([guardado]);
         }
         if(new URL(route.request().url()).searchParams.has('id'))return send(guardado);
@@ -280,7 +300,9 @@ const { chromium } = require('playwright-core');
       await p.reload();
       await p.waitForFunction(()=>document.querySelector('[name=club]').value==='propio');
       await p.getByRole('button',{name:'Informes guardados',exact:true}).click();
-      await p.locator('#lista-informes button').click();
+      await p.locator('#lista-informes .abrir-informe-guardado').waitFor();
+      assert.equal(await p.locator('.eliminar-informe').count(),rol==='administrador'?1:0);
+      await p.locator('#lista-informes .abrir-informe-guardado').click();
       await p.getByRole('heading',{name:'Informe de rival · Equipo de prueba',exact:true}).waitFor();
       assert.equal(leerPlantilla,consultas);
       assert.equal(await p.locator('.partido-editor .pitch img').count(),2);
@@ -308,7 +330,7 @@ const { chromium } = require('playwright-core');
         delete anterior.imagenes;
         anterior.imagen='data:image/png;base64,'+png.toString('base64');
         await p.click('#abrir-informes');
-        await p.locator('#lista-informes button').click();
+        await p.locator('#lista-informes .abrir-informe-guardado').click();
         await p.locator('#analisis-0 summary').click();
         assert.match(await galeria.locator('img').getAttribute('src'),/^data:image\/png/);
         const paginas=await p.evaluate(async()=>{
@@ -349,6 +371,28 @@ const { chromium } = require('playwright-core');
           assert.equal(paginas['Explicación '+capitulo],pagina);
           assert.equal(paginas['Pie de primera imagen '+capitulo],pagina);
         }
+        await p.click('#abrir-informes');
+        const borrar=p.getByRole('button',{name:/Eliminar informe · /});
+        p.once('dialog',d=>d.dismiss());
+        await borrar.click();
+        assert.equal(guardado.version_formato,1);
+        const id=guardado.id;
+        const deOtroInforme='otro/autor/imagen.webp';
+        archivos.set(deOtroInforme,png);
+        falloLimpieza=true;
+        p.once('dialog',d=>d.accept());
+        await borrar.click();
+        await p.getByText(/^Borrado pendiente\. Pulsa/).waitFor();
+        assert.equal(guardado.version_formato,3);
+        assert([...archivos.keys()].some(ruta=>ruta.startsWith(id+'/')));
+        assert(await p.locator('#guardar-informe').isDisabled());
+        await p.reload();
+        await p.click('#abrir-informes');
+        falloLimpieza=false;
+        await p.getByRole('button',{name:/Reintentar borrado · /}).click();
+        await p.getByText('Informe eliminado junto con sus imágenes adjuntas.').waitFor();
+        assert.equal(guardado,null);
+        assert(archivos.has(deOtroInforme));
       }
       guardado=null;
       await p.goto(base+'acceso.html?v=2');

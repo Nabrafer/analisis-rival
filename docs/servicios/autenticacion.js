@@ -1,6 +1,6 @@
 import { url, clavePublicable } from '../configuracion/supabase.js';
 import { servicioDeportivo } from './deporte.js';
-import { servicioInformes } from './informes.js?v=18.1';
+import { servicioInformes } from './informes.js?v=18.2';
 
 export function conectar() {
   const cliente = window.supabase.createClient(url, clavePublicable, {
