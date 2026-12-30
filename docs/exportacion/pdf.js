@@ -1,7 +1,7 @@
 import '../vendor/pdf/jspdf.umd.min.js';
 import { identidad } from '../modelo.js';
 import {Regular,Bold} from '../vendor/pdf/fuentes.js';
-import { imagenesDelBloque } from '../adjuntos-informe.js';
+import { imagenesDelBloque } from '../adjuntos-informe.js?v=18.1';
 
 const tinta='#102F32', verde='#126557', gris='#50696B', claro='#EAF3EE', lima='#C7EA80', blanco='#FFFFFF';
 const fecha=s=>s?s.split('-').reverse().join('/'):'';

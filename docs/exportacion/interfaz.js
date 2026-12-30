@@ -1,5 +1,5 @@
 import { identidad } from '../modelo.js';
-import { tratandoAdjuntos } from '../adjuntos-informe.js';
+import { tratandoAdjuntos } from '../adjuntos-informe.js?v=18.1';
 let anterior;
 const secciones = {
   portada:'Portada', resumen:'Datos y resumen', plantilla:'Plantilla rival',
@@ -72,7 +72,7 @@ export function prepararPDF(informe, descargarImagen, rutasEmblemas = () => ({})
     const enlace=dialogo.querySelector('#resultado-pdf');
     enlace.hidden=true;
     try {
-      modulo ??= await import('./pdf.js?v=18');
+      modulo ??= await import('./pdf.js?v=18.1');
       const fallos=[];
       await Promise.all(Object.entries(rutasEmblemas()).map(async ([id,ruta])=>{
         if(!ruta||dialogo.querySelector('#'+id).files.length)return;

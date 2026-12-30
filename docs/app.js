@@ -1,10 +1,10 @@
 import { cargarInforme } from './datos.js?v=3';
-import { prepararPDF } from './exportacion/interfaz.js?v=18';
-import { clubesDe, conectarRival, elegirClub } from './rival.js';
-import { identidad } from './modelo.js';
-import { gestionarInformes } from './gestion-informes.js?v=17';
-import { editorAdjuntos, liberarAdjuntos, prepararAdjuntos } from './adjuntos-informe.js';
-import { formaciones, crearId, crearCampograma, cambiarSistema, restablecerPuesto, asignarJugador, duplicarCampo, copiarAlineacion } from './modelo.js';
+import { prepararPDF } from './exportacion/interfaz.js?v=18.1';
+import { clubesDe, conectarRival, elegirClub } from './rival.js?v=18.1';
+import { identidad } from './modelo.js?v=18.1';
+import { gestionarInformes } from './gestion-informes.js?v=18.1';
+import { editorAdjuntos, liberarAdjuntos, prepararAdjuntos } from './adjuntos-informe.js?v=18.1';
+import { formaciones, crearId, crearCampograma, cambiarSistema, restablecerPuesto, asignarJugador, duplicarCampo, copiarAlineacion } from './modelo.js?v=18.1';
 import { nodo, dibujarCampo } from './campo.js';
 
 const app = document.querySelector('#app');

@@ -1,4 +1,4 @@
-import { conectar } from './servicios/autenticacion.js?v=17';
+import { conectar } from './servicios/autenticacion.js?v=18.1';
 import { iniciarCatalogo } from './catalogo.js';
 
 const informe = document.querySelector('#informe');
@@ -34,7 +34,7 @@ async function verificar() {
     rolActual = perfil.rol;
     if (primeraCarga) {
       iniciarCatalogo(api.deporte, () => rolActual);
-      (await import('./app.js?v=18')).iniciar(api,perfil.nombre,()=>({id:cuenta,rol:rolActual}));
+      (await import('./app.js?v=18.1')).iniciar(api,perfil.nombre,()=>({id:cuenta,rol:rolActual}));
     }
   } catch {
     if (turno !== revision) return;

@@ -1,5 +1,5 @@
-import { cargarFotos } from './rival.js';
-import { adjuntos, prepararAdjuntos, tratandoAdjuntos, tratarImagen } from './adjuntos-informe.js';
+import { cargarFotos } from './rival.js?v=18.1';
+import { adjuntos, prepararAdjuntos, tratandoAdjuntos, tratarImagen } from './adjuntos-informe.js?v=18.1';
 
 // Las URL blob solo son válidas en la pestaña que las creó.
 export function instantanea(informe) {

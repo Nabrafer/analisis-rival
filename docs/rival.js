@@ -1,4 +1,4 @@
-import { crearCampograma, crearId } from './modelo.js';
+import { crearCampograma, crearId } from './modelo.js?v=18.1';
 import { principales } from './posiciones.js';
 
 // Conservamos solo la estructura de los capítulos, nunca los apuntes del ejemplo.
